@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How AhaSlides Question Time Works — AI Agents Quiz System</title>
+  <link rel="stylesheet" href="styles/theme.css" />
+  <style>
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 24px 20px 80px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 28px;
+    }
+
+    .nav-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hero {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: var(--radius-lg);
+      padding: 32px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 28px;
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 28px;
+      align-items: center;
+    }
+
+    @media (max-width: 860px) {
+      .hero {
+        grid-template-columns: 1fr;
+        padding: 22px;
+      }
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #fce4ec;
+      color: var(--accent-magenta);
+      font-weight: 700;
+      font-size: 0.78rem;
+      padding: 5px 12px;
+      border-radius: var(--radius-pill);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 12px;
+    }
+
+    .hero h1 {
+      margin: 0 0 12px;
+      font-size: clamp(1.65rem, 3vw, 2.35rem);
+      line-height: 1.18;
+    }
+
+    .hero p {
+      margin: 0 0 20px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      font-size: 1.02rem;
+    }
+
+    .hero-cta-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .hero-preview-card {
+      background: var(--bg-mint-light);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      text-align: center;
+    }
+
+    .hero-preview-card img {
+      width: 100%;
+      border-radius: 10px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+      display: block;
+    }
+
+    .hero-preview-caption {
+      margin-top: 10px;
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+    }
+
+    .section-title {
+      font-size: 1.45rem;
+      margin: 36px 0 8px;
+    }
+
+    .section-subtitle {
+      margin: 0 0 20px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    /* Flow Steps Grid */
+    .flow-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 20px;
+    }
+
+    .step-card {
+      background: var(--surface-white);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      box-shadow: var(--shadow-card);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .step-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .step-num {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--accent-magenta);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.9rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .step-card h3 {
+      margin: 0;
+      font-size: 1.08rem;
+    }
+
+    .step-card p {
+      margin: 0;
+      color: var(--text-secondary);
+      font-size: 0.93rem;
+      line-height: 1.55;
+    }
+
+    .thumb-strip {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: auto;
+    }
+
+    .thumb-strip.single {
+      grid-template-columns: 1fr;
+    }
+
+    .thumb-item {
+      background: #f4f7f7;
+      border-radius: 10px;
+      padding: 6px;
+      border: 1px solid #e4eceb;
+      cursor: zoom-in;
+      transition: transform 0.15s ease;
+    }
+
+    .thumb-item:hover {
+      transform: translateY(-2px);
+    }
+
+    .thumb-item img {
+      width: 100%;
+      height: 220px;
+      object-fit: cover;
+      object-position: top;
+      border-radius: 7px;
+      display: block;
+    }
+
+    .thumb-label {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-align: center;
+    }
+
+    /* Architecture & Mechanics */
+    .mechanics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .mech-card {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .mech-card h4 {
+      margin: 0 0 8px;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mech-card p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .swatch-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .swatch {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #fff;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .swatch-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 0, 0, 0.12);
+    }
+
+    .quiz-topics-box {
+      background: #ffffff;
+      border-radius: var(--radius-md);
+      padding: 22px;
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-card);
+      margin-top: 24px;
+    }
+
+    .topic-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .topic-tag {
+      background: var(--bg-mint-light);
+      color: var(--text-primary);
+      border: 1px solid #c2deda;
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+
+    /* Lightbox modal for inspecting reference screenshots */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 30, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 20px;
+    }
+
+    .lightbox.open {
+      display: flex;
+    }
+
+    .lightbox-inner {
+      max-width: 520px;
+      max-height: 90vh;
+      background: #fff;
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+      position: relative;
+    }
+
+    .lightbox-inner img {
+      max-width: 100%;
+      max-height: 78vh;
+      border-radius: 8px;
+      display: block;
+    }
+
+    .lightbox-caption {
+      margin-top: 8px;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+  </style>
+</head>
+<body>
+  <div class="snow-backdrop" aria-hidden="true">
+    <span class="snow-dot" style="width:10px;height:10px;top:14%;left:8%"></span>
+    <span class="snow-dot" style="width:14px;height:14px;top:28%;right:12%"></span>
+    <span class="snow-dot" style="width:8px;height:8px;top:64%;left:18%"></span>
+    <span class="snow-dot" style="width:12px;height:12px;top:72%;right:22%"></span>
+  </div>
+
+  <div class="app-layer container">
+    <header class="topbar">
+      <a href="index.html" class="brand-mark">
+        <span class="brand-spark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="28" height="28">
+            <path d="M16 3c1.6 5.2 3.2 7.5 8.5 9-5.3 1.5-6.9 3.8-8.5 9-1.6-5.2-3.2-7.5-8.5-9 5.3-1.5 6.9-3.8 8.5-9z" fill="#D81B60"/>
+            <circle cx="25" cy="7" r="2.5" fill="#5B4BDB"/>
+            <circle cx="7" cy="24" r="2.2" fill="#157A4C"/>
+          </svg>
+        </span>
+        <span>AgentSlides &middot; Question Time</span>
+      </a>
+      <div class="nav-actions">
+        <a href="presenter.html" class="btn-outline">Presenter Big Screen</a>
+        <a href="quiz.html" class="btn-magenta">Play Mobile Quiz &rarr;</a>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div>
+        <span class="pill">Live Audience Quiz Architecture</span>
+        <h1>How AhaSlides Question Time Works &mdash; Rebuilt for AI Agent Builders</h1>
+        <p>
+          These screenshots capture a real-time 15-question live quiz at Venture Cafe London
+          (<code>audience.ahaslides.com/oj2h3aghi1</code>). Below is a complete breakdown of the
+          two-screen architecture, speed-based <code>0p&ndash;100p</code> scoring, emoji reactions,
+          streaks, and a working clone tailored for teaching <strong>AI Agent Basics</strong>.
+        </p>
+        <div class="hero-cta-row">
+          <a href="quiz.html" class="btn-magenta">Launch Mobile Player View</a>
+          <a href="presenter.html" class="btn-outline">Open Presenter Screen (QR + Controls)</a>
+        </div>
+      </div>
+      <div class="hero-preview-card">
+        <img src="assets/reference/screen-01.jpeg" alt="AhaSlides Presenter Lobby Screen with QR code and Start button" />
+        <div class="hero-preview-caption">
+          Big-screen presenter lobby: QR code + short join URL on the left, live player counter &amp; Start trigger on the right.
+        </div>
+      </div>
+    </section>
+
+    <h2 class="section-title">1. The 6-Stage Real-Time Game Loop (From Your Screenshots)</h2>
+    <p class="section-subtitle">
+      Click any screenshot below to inspect it full-size. Every screen maps to a specific state in the quiz state machine.
+    </p>
+
+    <div class="flow-grid">
+      <!-- Stage 1 -->
+      <article class="step-card">
+        <div class="step-header">
+          <span class="step-num">1</span>
+          <h3>Presenter Lobby &amp; QR Join</h3>
+        </div>
+        <p>
+          The host projects a frosted mint-teal lobby screen showing a scannable QR code and a short room code
+          (<code>ahaslides.com/CDOYN</code>). As phones scan in, the <em>players ready</em> counter increments in real time until the host hits <strong>Start &crarr;</strong>.
+        </p>
+        <div class="thumb-strip single">
+          <div class="thumb-item" onclick="openLightbox('assets/reference/screen-01.jpeg', 'Stage 1: Presenter screen with QR code, join URL, and Start button')">
+            <img src="assets/reference/screen-01.jpeg" alt="Presenter lobby screen" />
+            <div class="thumb-label">Presenter Big Screen (screen-01)</div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Stage 2 -->
+      <article class="step-card">
+        <div class="step-header">
+          <span class="step-num">2</span>
+          <h3>Mobile Onboarding &amp; Emoji Avatar</h3>
+        </div>
+        <p>
+          On mobile, players enter a display name (200-char limit; input highlights in soft yellow when active), pick an emoji avatar (<code>Change avatar..</code>), and tap the magenta <strong>Join the game!</strong> button.
+        </p>
+        <div class="thumb-strip">
+          <div class="thumb-item" onclick="openLightbox('assets/reference/screen-05.jpeg', 'Stage 2a: Empty name field with 200 char limit')">
+            <img src="assets/reference/screen-05.jpeg" alt="Empty join form" />
+            <div class="thumb-label">Initial Form (screen-05)</div>
+          </div>
+          <div class="thumb-item" onclick="openLightbox('assets/reference/screen-03.jpeg', 'Stage 2b: Filled name highlighted in yellow with remaining char count')">
+            <img src="assets/reference/screen-03.jpeg" alt="Filled join form" />
+            <div class="thumb-label">Active Input (screen-03)</div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Stage 3 -->
+      <article class="step-card">
+        <div class="step-header">
+          <span class="step-num">3</span>
+          <h3>Waiting Room, Live Reactions &amp; Chat</h3>
+        </div>
+        <p>
+          Once joined, the player sees their avatar &amp; name and <em>&ldquo;Get ready to play!&rdquo;</em>.
+          Five live emoji buttons (&#128077; &#10084;&#65039; &#128518; &#128558; &#128546;) let the crowd react continuously, while the bottom-right chat bubble opens a live Q&amp;A / banter drawer.
+        </p>
+        <div class="thumb-strip">
+          <div class="thumb-item" onclick="openLightbox('assets/reference/screen-02.jpeg', 'Stage 3a: Waiting lobby with live emoji reaction counters')">
+            <img src="assets/reference/screen-02.jpeg" alt="Waiting lobby" />
+            <div class="thumb-label">Get Ready (screen-02)</div>
+          </div>
+          <div class="thumb-item" onclick="openLightbox('assets/reference/screen-04.jpeg', 'Stage 3b: Floating live chat drawer opened from bottom right')">
+            <img src="assets/reference/screen-04.jpeg" alt="Live chat drawer" />
+            <div class="thumb-label">Chat Drawer (screen-04)</div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Stage 4 -->
+      <article class="step-card">
+        <div class="step-header">
+          <span class="step-num">4</span>
+          <h3>0p&ndash;100p Speed Timer &amp; Submission Lock</h3>
+        </div>
+        <p>
+          When a question starts, a magenta progress bar drains from <code>100p</code> down toward <code>0p</code>.
+          Tapping an option highlights it in dark green; tapping <strong>Submit</strong> locks the answer (<code>&#128274; Submitted</code>) so players can&rsquo;t change it after seeing hints.
+        </p>
+        <div class="thumb-strip">
+          <div class="thumb-item" onclick="openLightbox('assets/reference/screen-06.jpeg', 'Stage 4a: Active question with 0p-100p speed bar')">
+            <img src="assets/reference/screen-06.jpeg" alt="Active question" />
+            <div class="thumb-label">Question &amp; Timer (screen-06)</div>
+          </div>
+          <div class="thumb-item" onclick="openLightbox('assets/reference/screen-07.jpeg', 'Stage 4b: Option selected and locked as Submitted')">
+            <img src="assets/reference/screen-07.jpeg" alt="Submitted answer" />
+            <div class="thumb-label">Locked Submit (screen-07)</div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Stage 5 -->
+      <article class="step-card">
+        <div class="step-header">
+          <span class="step-num">5</span>
+          <h3>Answer Reveal, Vote Counts &amp; Streak Toast</h3>
+        </div>
+        <p>
+          When time expires, the correct card turns green (<code>&#10003;</code>) with crowd vote counts (e.g. <code>22 &#128100;</code>) on each option.
+          Correct streaks pop a green bottom banner (<em>&ldquo;Two in a row! +65&rdquo;</em>); missing the timer shows an alarm <strong>Time&rsquo;s up!</strong> banner.
+        </p>
+        <div class="thumb-strip">
+          <div class="thumb-item" onclick="openLightbox('assets/reference/screen-09.jpeg', 'Stage 5a: Answer reveal with green streak banner (+65)')">
+            <img src="assets/reference/screen-09.jpeg" alt="Correct reveal with streak" />
+            <div class="thumb-label">Streak Reveal (screen-09)</div>
+          </div>
+          <div class="thumb-item" onclick="openLightbox('assets/reference/screen-14.jpeg', 'Stage 5b: Time up alarm toast when no answer was submitted')">
+            <img src="assets/reference/screen-14.jpeg" alt="Time up toast" />
+            <div class="thumb-label">Time&rsquo;s Up (screen-14)</div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Stage 6 -->
+      <article class="step-card">
+        <div class="step-header">
+          <span class="step-num">6</span>
+          <h3>Hamburger Drawer &amp; Slide Review</h3>
+        </div>
+        <p>
+          The top-left menu opens a drawer to switch between <strong>Live presentation</strong> (green live dot), <strong>Review slides</strong> (with <em>My Answers</em> vs <em>All Slides</em> tabs), <strong>Share QR code</strong>, and feedback.
+        </p>
+        <div class="thumb-strip">
+          <div class="thumb-item" onclick="openLightbox('assets/reference/screen-11.jpeg', 'Stage 6a: Left navigation drawer with Live presentation indicator')">
+            <img src="assets/reference/screen-11.jpeg" alt="Hamburger menu drawer" />
+            <div class="thumb-label">Nav Drawer (screen-11)</div>
+          </div>
+          <div class="thumb-item" onclick="openLightbox('assets/reference/screen-12.jpeg', 'Stage 6b: Review slides view with My Answers / All Slides tabs')">
+            <img src="assets/reference/screen-12.jpeg" alt="Review slides screen" />
+            <div class="thumb-label">Slide Review (screen-12)</div>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <h2 class="section-title">2. Visual Design &amp; Gaming Mechanics</h2>
+    <div class="swatch-row">
+      <div class="swatch"><span class="swatch-dot" style="background:#d4e9e6"></span>Frosted Mint <code>#D4E9E6</code></div>
+      <div class="swatch"><span class="swatch-dot" style="background:#d81b60"></span>Primary Magenta <code>#D81B60</code></div>
+      <div class="swatch"><span class="swatch-dot" style="background:#157a4c"></span>Correct Emerald <code>#157A4C</code></div>
+      <div class="swatch"><span class="swatch-dot" style="background:#f6f4a8"></span>Active Input Yellow <code>#F6F4A8</code></div>
+      <div class="swatch"><span class="swatch-dot" style="background:#5b4bdb"></span>Player Name Indigo <code>#5B4BDB</code></div>
+      <div class="swatch"><span class="swatch-dot" style="background:#1e242b"></span>Charcoal Ink <code>#1E242B</code></div>
+    </div>
+
+    <div class="mechanics-grid">
+      <div class="mech-card">
+        <h4>&#9201;&#65039; Speed-Decay Scoring (0p&ndash;100p)</h4>
+        <p>Every question starts at <code>100p</code> and decays linearly over 20 seconds. Answering right in 3 seconds earns ~85p; waiting until the last second earns ~10p.</p>
+      </div>
+      <div class="mech-card">
+        <h4>&#128293; Streak Multiplier Toast</h4>
+        <p>Consecutive correct answers increment your hexagon streak badge (2, 3, 4 in a row!) and award a +10p/streak bonus in the green bottom toast.</p>
+      </div>
+      <div class="mech-card">
+        <h4>&#128225; Presenter &harr; Mobile Sync</h4>
+        <p>Open <code>presenter.html</code> on your projector and <code>quiz.html</code> on your phone/browser tab: they sync live via <code>BroadcastChannel</code>, or run <code>quiz.html</code> standalone with auto-host.</p>
+      </div>
+      <div class="mech-card">
+        <h4>&#128172; Crowd Reactions &amp; Chat</h4>
+        <p>Real-time emoji reaction counters and a floating chat drawer keep the room engaged even between questions.</p>
+      </div>
+    </div>
+
+    <section class="quiz-topics-box">
+      <h3 style="margin:0 0 6px;">3. Your Custom Quiz: AI Basics for AI Agent Builders (10 Questions)</h3>
+      <p style="margin:0;color:var(--text-secondary);font-size:0.95rem;">
+        Designed for workshops or meetups where attendees are building their first AI agents. Each question includes a concise explanation after reveal.
+      </p>
+      <div class="topic-tags">
+        <span class="topic-tag">Observe &rarr; Reason &rarr; Act Loop</span>
+        <span class="topic-tag">Tool / Function Calling</span>
+        <span class="topic-tag">Short-Term vs Long-Term Memory</span>
+        <span class="topic-tag">RAG Grounding</span>
+        <span class="topic-tag">ReAct Pattern</span>
+        <span class="topic-tag">Step Budgets (max_iterations)</span>
+        <span class="topic-tag">Prompt Injection &amp; Guardrails</span>
+        <span class="topic-tag">MCP (Model Context Protocol)</span>
+        <span class="topic-tag">Multi-Agent vs Single-Agent</span>
+        <span class="topic-tag">Agent Evals</span>
+      </div>
+      <div style="margin-top:18px;display:flex;gap:12px;flex-wrap:wrap;">
+        <a href="quiz.html" class="btn-magenta">Start Playing Now &rarr;</a>
+        <a href="presenter.html" class="btn-outline">Launch Presenter View</a>
+      </div>
+    </section>
+  </div>
+
+  <div class="lightbox" id="lightbox" onclick="closeLightbox()">
+    <div class="lightbox-inner" onclick="event.stopPropagation()">
+      <img id="lightbox-img" src="" alt="" />
+      <div class="lightbox-caption" id="lightbox-caption"></div>
+    </div>
+  </div>
+
+  <script>
+    function openLightbox(src, caption) {
+      document.getElementById("lightbox-img").src = src;
+      document.getElementById("lightbox-caption").textContent = caption;
+      document.getElementById("lightbox").classList.add("open");
+    }
+    function closeLightbox() {
+      document.getElementById("lightbox").classList.remove("open");
+    }
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") closeLightbox();
+    });
+  </script>
+</body>
+</html>

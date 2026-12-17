@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgentSlides Presenter — Big Screen</title>
+  <link rel="stylesheet" href="styles/theme.css" />
+  <style>
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: #0d161b;
+    }
+
+    .presenter-frame {
+      width: 100%;
+      max-width: 1140px;
+      min-height: 620px;
+      border-radius: 16px;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.45);
+      background: var(--bg-mint);
+    }
+
+    @media (max-width: 820px) {
+      .presenter-frame {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .qr-sidebar {
+      background: #091318;
+      color: #ffffff;
+      padding: 28px 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 14px;
+    }
+
+    .qr-box {
+      background: #ffffff;
+      padding: 12px;
+      border-radius: 12px;
+    }
+
+    .qr-box img {
+      width: 170px;
+      height: 170px;
+      display: block;
+    }
+
+    .join-url {
+      font-size: 0.92rem;
+      line-height: 1.45;
+      color: #d3e3e2;
+      word-break: break-word;
+    }
+
+    .stage-area {
+      background: linear-gradient(180deg, #dceef0 0%, #cde4e2 100%);
+      padding: 22px 32px 26px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .stage-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .stage-join-banner {
+      font-size: 1rem;
+      color: var(--text-primary);
+    }
+
+    .stage-card {
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(6px);
+      border-radius: 16px;
+      padding: 32px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      box-shadow: var(--shadow-card);
+    }
+
+    .player-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin: 18px 0 24px;
+    }
+
+    .player-chip {
+      background: #ffffff;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-pill);
+      padding: 6px 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .presenter-options {
+      width: 100%;
+      max-width: 680px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 22px 0;
+      text-align: left;
+    }
+
+    @media (max-width: 640px) {
+      .presenter-options {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .p-opt {
+      background: #ffffff;
+      border: 2px solid #e1ebeb;
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .p-opt.correct {
+      border-color: var(--correct-green);
+      background: var(--correct-green-bg);
+    }
+
+    .stage-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 16px;
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="presenter-frame">
+    <aside class="qr-sidebar">
+      <div class="qr-box">
+        <img id="qr-img" src="" alt="Scan to join quiz" />
+      </div>
+      <div class="join-url">
+        <strong>Join at:</strong><br />
+        <span id="join-link-text">quiz.html</span>
+      </div>
+      <a href="quiz.html" target="_blank" class="btn-magenta" style="font-size:0.88rem;padding:9px 14px;">Open Player Tab &nearr;</a>
+      <a href="index.html" style="color:#9fc5c2;font-size:0.84rem;text-decoration:none;">&larr; How It Works</a>
+    </aside>
+
+    <section class="stage-area">
+      <div class="stage-topbar">
+        <div class="stage-join-banner">
+          To join, open: <strong id="top-join-url">quiz.html</strong>
+        </div>
+        <div class="brand-mark">
+          <span>AgentSlides</span>
+        </div>
+      </div>
+
+      <div class="stage-card" id="stage-card"></div>
+
+      <div class="stage-footer">
+        <div id="footer-status">Lobby ready &middot; Synced via BroadcastChannel</div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn-outline" style="padding:7px 12px;font-size:0.85rem;" onclick="resetPresenter()">Reset Lobby</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="data/questions.js"></script>
+  <script>
+    const QUESTIONS = window.AGENT_QUIZ_QUESTIONS;
+    const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("agent_quiz_sync") : null;
+
+    const joinUrl = new URL("quiz.html", window.location.href).href;
+    document.getElementById("join-link-text").textContent = joinUrl;
+    document.getElementById("top-join-url").textContent = joinUrl;
+    document.getElementById("qr-img").src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(joinUrl)}`;
+
+    const hostState = {
+      phase: "lobby", // lobby | question | reveal | done
+      qIndex: 0,
+      players: [],
+      votes: [0, 0, 0, 0]
+    };
+
+    if (channel) {
+      setInterval(() => channel.postMessage({ type: "HOST_PING" }), 1500);
+      channel.onmessage = (ev) => {
+        const msg = ev.data || {};
+        if (msg.type === "PLAYER_JOIN") {
+          if (!hostState.players.some((p) => p.name === msg.name)) {
+            hostState.players.push({ name: msg.name, avatar: msg.avatar || "🤖" });
+            renderStage();
+          }
+        } else if (msg.type === "PLAYER_ANSWER" && msg.questionIndex === hostState.qIndex) {
+          hostState.votes[msg.selectedOption] = (hostState.votes[msg.selectedOption] || 0) + 1;
+          renderStage();
+        }
+      };
+    }
+
+    function renderStage() {
+      const card = document.getElementById("stage-card");
+      if (hostState.phase === "lobby") {
+        card.innerHTML = `
+          <div style="font-size:1.35rem;font-weight:700;">Quiz question 1 of ${QUESTIONS.length}</div>
+          <div style="color:var(--text-secondary);margin-top:4px;">${hostState.players.length} players ready</div>
+          <div class="player-chips">
+            ${
+              hostState.players.length
+                ? hostState.players.map((p) => `<span class="player-chip">${p.avatar} ${p.name}</span>`).join("")
+                : `<span style="color:var(--text-muted);font-size:0.95rem;">Waiting for players to join... (Open Player Tab to test live sync)</span>`
+            }
+          </div>
+          <button type="button" class="btn-magenta" onclick="startQuestion(0)">Start &crarr;</button>
+        `;
+      } else if (hostState.phase === "question" || hostState.phase === "reveal") {
+        const q = QUESTIONS[hostState.qIndex];
+        const isReveal = hostState.phase === "reveal";
+        card.innerHTML = `
+          <div style="font-size:0.85rem;font-weight:700;color:var(--accent-magenta);text-transform:uppercase;">
+            Question ${hostState.qIndex + 1} of ${QUESTIONS.length}
+          </div>
+          <h1 style="margin:10px 0 6px;font-size:1.65rem;max-width:680px;">${q.question}</h1>
+          <div class="presenter-options">
+            ${q.options
+              .map((opt, idx) => {
+                const cls = isReveal && idx === q.correctIndex ? "p-opt correct" : "p-opt";
+                const count = hostState.votes[idx];
+                return `<div class="${cls}">
+                  <span>${opt}</span>
+                  ${isReveal ? `<span>${count} &#128100;</span>` : ""}
+                </div>`;
+              })
+              .join("")}
+          </div>
+          ${
+            isReveal
+              ? `<p style="max-width:640px;color:var(--text-secondary);margin:0 0 18px;">${q.explanation}</p>
+                 <button type="button" class="btn-magenta" onclick="nextStep()">
+                   ${hostState.qIndex < QUESTIONS.length - 1 ? "Next Question →" : "Finish Quiz →"}
+                 </button>`
+              : `<button type="button" class="btn-magenta" onclick="revealNow()">Reveal Answer</button>`
+          }
+        `;
+      } else {
+        card.innerHTML = `
+          <h1 style="margin:0 0 10px;">Quiz Complete!</h1>
+          <p style="color:var(--text-secondary);margin:0 0 22px;">All ${QUESTIONS.length} AI Agent Basics questions finished.</p>
+          <button type="button" class="btn-magenta" onclick="resetPresenter()">Run Again</button>
+        `;
+      }
+    }
+
+    function startQuestion(idx) {
+      hostState.phase = "question";
+      hostState.qIndex = idx;
+      hostState.votes = [0, 0, 0, 0];
+      if (channel) channel.postMessage({ type: "HOST_START_QUESTION", index: idx });
+      renderStage();
+    }
+
+    function revealNow() {
+      hostState.phase = "reveal";
+      if (channel) channel.postMessage({ type: "HOST_REVEAL" });
+      renderStage();
+    }
+
+    function nextStep() {
+      if (hostState.qIndex < QUESTIONS.length - 1) {
+        startQuestion(hostState.qIndex + 1);
+      } else {
+        hostState.phase = "done";
+        if (channel) channel.postMessage({ type: "HOST_END" });
+        renderStage();
+      }
+    }
+
+    function resetPresenter() {
+      hostState.phase = "lobby";
+      hostState.qIndex = 0;
+      hostState.votes = [0, 0, 0, 0];
+      renderStage();
+    }
+
+    renderStage();
+  </script>
+</body>
+</html>
