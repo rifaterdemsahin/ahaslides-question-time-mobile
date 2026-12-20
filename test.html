@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgentSlides — Test Console</title>
+  <link rel="stylesheet" href="styles/theme.css" />
+  <style>
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 16px 20px 24px;
+      background: #0d161b;
+      color: #f0f6f6;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .test-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: #091318;
+      border: 1px solid #1e3139;
+      border-radius: 14px;
+      padding: 12px 18px;
+    }
+
+    .test-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+
+    .test-title .badge {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      background: var(--accent-magenta);
+      color: #fff;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .quick-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .quick-links a {
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-decoration: none;
+      padding: 7px 12px;
+      border-radius: 9px;
+      border: 1px solid #2b4550;
+      color: #d9eceb;
+      background: #12232b;
+      white-space: nowrap;
+    }
+
+    .quick-links a:hover {
+      border-color: var(--accent-magenta);
+      color: #ffffff;
+    }
+
+    .quick-links a.primary {
+      background: var(--accent-magenta);
+      border-color: var(--accent-magenta);
+      color: #ffffff;
+    }
+
+    .fly-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: #0f1f26;
+      border: 1px solid #1e3139;
+      border-radius: 12px;
+      padding: 8px 14px;
+      font-size: 0.82rem;
+    }
+
+    .fly-bar-label {
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #8fd3cf;
+      margin-right: 4px;
+    }
+
+    .fly-bar a {
+      color: #d9eceb;
+      text-decoration: none;
+      padding: 4px 10px;
+      border-radius: 7px;
+      background: #132831;
+      border: 1px solid #26424d;
+      font-weight: 600;
+    }
+
+    .fly-bar a:hover {
+      border-color: var(--accent-magenta);
+      color: #ffffff;
+    }
+
+    .split-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 410px;
+      gap: 16px;
+      min-height: 760px;
+    }
+
+    @media (max-width: 1020px) {
+      .split-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .pane {
+      display: flex;
+      flex-direction: column;
+      background: #091318;
+      border: 1px solid #1e3139;
+      border-radius: 14px;
+      overflow: hidden;
+      min-height: 720px;
+    }
+
+    .pane-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: #102027;
+      border-bottom: 1px solid #1e3139;
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+
+    .pane-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .pane-actions button,
+    .pane-actions a {
+      font: inherit;
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      border-radius: 7px;
+      border: 1px solid #2b4550;
+      background: #0b171d;
+      color: #cbe2e1;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .pane-actions button.active,
+    .pane-actions button:hover,
+    .pane-actions a:hover {
+      border-color: var(--accent-magenta);
+      color: #ffffff;
+    }
+
+    .pane-actions button.active {
+      background: var(--accent-magenta);
+    }
+
+    .pane iframe {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: #0d161b;
+    }
+
+    .phone-wrap {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      padding: 12px;
+      background: #0b151a;
+    }
+
+    .phone-frame {
+      width: 100%;
+      max-width: 390px;
+      height: 100%;
+      min-height: 680px;
+      border-radius: 26px;
+      overflow: hidden;
+      border: 6px solid #1f323b;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+      background: #ffffff;
+    }
+
+    .test-footer {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.84rem;
+      color: #8eb0b5;
+      padding: 6px 12px 0;
+    }
+
+    .test-footer a {
+      color: #9fe0dc;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .test-footer a:hover {
+      color: #ffffff;
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <header class="test-header">
+    <div class="test-title">
+      <span>AgentSlides</span>
+      <span class="badge">Test Console</span>
+    </div>
+    <nav class="quick-links" aria-label="Direct links">
+      <a href="presenter.html" target="_blank" class="primary">Presenter &nearr;</a>
+      <a href="presenter.html?screen" target="_blank">Projector View &nearr;</a>
+      <a href="quiz.html" target="_blank">Quiz Taker &nearr;</a>
+      <a href="index.html" target="_blank">Home &nearr;</a>
+      <a href="mechanics.html" target="_blank">Mechanics &nearr;</a>
+    </nav>
+  </header>
+
+  <nav class="fly-bar" aria-label="Fly.io live links">
+    <span class="fly-bar-label">Fly.io Live</span>
+    <a href="https://ahaslides-question-time-mobile.fly.dev/test.html" target="_blank" rel="noopener">Test Console &nearr;</a>
+    <a href="https://ahaslides-question-time-mobile.fly.dev/presenter.html" target="_blank" rel="noopener">Presenter &nearr;</a>
+    <a href="https://ahaslides-question-time-mobile.fly.dev/presenter.html?screen" target="_blank" rel="noopener">Projector &nearr;</a>
+    <a href="https://ahaslides-question-time-mobile.fly.dev/quiz.html" target="_blank" rel="noopener">Quiz Taker &nearr;</a>
+    <a href="https://ahaslides-question-time-mobile.fly.dev/" target="_blank" rel="noopener">Home &nearr;</a>
+    <a href="https://ahaslides-question-time-mobile.fly.dev/mechanics.html" target="_blank" rel="noopener">Mechanics &nearr;</a>
+  </nav>
+
+  <main class="split-grid">
+    <section class="pane" aria-label="Presenter preview">
+      <div class="pane-bar">
+        <span id="presenter-label">Presenter (Instructor Panel)</span>
+        <div class="pane-actions">
+          <button type="button" id="btn-instructor" class="active" onclick="setPresenter('presenter.html', 'Presenter (Instructor Panel)', this)">Instructor</button>
+          <button type="button" id="btn-screen" onclick="setPresenter('presenter.html?screen', 'Presenter (Projector View)', this)">Projector</button>
+          <button type="button" onclick="reloadFrame('presenter-frame')">Reload</button>
+          <a id="presenter-open" href="presenter.html" target="_blank">Open &nearr;</a>
+        </div>
+      </div>
+      <iframe id="presenter-frame" src="presenter.html" title="Presenter view"></iframe>
+    </section>
+
+    <section class="pane" aria-label="Quiz taker preview">
+      <div class="pane-bar">
+        <span>Quiz Taker (Mobile)</span>
+        <div class="pane-actions">
+          <button type="button" onclick="reloadFrame('quiz-frame')">Reload</button>
+          <a href="quiz.html" target="_blank">Open &nearr;</a>
+        </div>
+      </div>
+      <div class="phone-wrap">
+        <div class="phone-frame">
+          <iframe id="quiz-frame" src="quiz.html" title="Quiz taker mobile view"></iframe>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="test-footer">
+    <span>GitHub Repository:</span>
+    <a href="https://github.com/rifaterdemsahin/ahaslides-question-time-mobile" target="_blank" rel="noopener">rifaterdemsahin/ahaslides-question-time-mobile &nearr;</a>
+  </footer>
+
+  <script>
+    function setPresenter(url, label, btn) {
+      document.getElementById("presenter-frame").src = url;
+      document.getElementById("presenter-label").textContent = label;
+      document.getElementById("presenter-open").href = url;
+      document.getElementById("btn-instructor").classList.remove("active");
+      document.getElementById("btn-screen").classList.remove("active");
+      btn.classList.add("active");
+    }
+
+    function reloadFrame(id) {
+      const frame = document.getElementById(id);
+      frame.src = frame.src;
+    }
+  </script>
+</body>
+</html>

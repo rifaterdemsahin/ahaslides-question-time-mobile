@@ -760,15 +760,15 @@
         </span>
         <span>AgentSlides</span>
       </a>
-      <span class="sync-badge" id="sync-badge">&#9679; Host Synced</span>
+      <span class="sync-badge" id="sync-badge">&#9679; Live</span>
     </header>
 
     <!-- SCREEN 1: JOIN -->
     <section class="screen active" id="screen-join">
       <label class="field-label" for="player-name">Enter your name</label>
       <div class="name-input-wrap">
-        <input id="player-name" class="name-input" type="text" maxlength="200" placeholder="Your name..." autocomplete="off" />
-        <span class="char-counter" id="char-counter">200</span>
+        <input id="player-name" class="name-input" type="text" maxlength="40" placeholder="Your name..." autocomplete="off" />
+        <span class="char-counter" id="char-counter">40</span>
       </div>
 
       <div class="field-label">Choose an emoji as your avatar</div>
@@ -779,9 +779,7 @@
 
       <div class="avatar-picker-grid" id="avatar-picker"></div>
 
-      <button type="button" class="btn-magenta" style="width:100%;" onclick="joinGame()">Join the game!</button>
-
-      <div class="reactions-bar" id="reactions-join"></div>
+      <button type="button" class="btn-magenta" id="join-btn" style="width:100%;" onclick="joinGame()">Join the game!</button>
     </section>
 
     <!-- SCREEN 2: LOBBY -->
@@ -791,9 +789,9 @@
           <span id="lobby-avatar">🤖</span>
           <span id="lobby-name">Builder</span>
         </div>
+        <div id="lobby-scope" style="font-size:0.84rem;font-weight:600;color:var(--text-secondary);margin-top:8px;" hidden></div>
         <h1 class="lobby-title">Get ready to play!</h1>
-        <p class="lobby-sub" id="lobby-sub">The AI Agent Basics quiz will start soon.</p>
-        <button type="button" class="btn-magenta" id="solo-start-btn" onclick="startQuizFromLobby()">Start Question 1 &rarr;</button>
+        <p class="lobby-sub" id="lobby-sub" role="status">Waiting for the instructor to choose a question.</p>
       </div>
 
       <div class="reactions-bar" id="reactions-lobby"></div>
@@ -801,7 +799,7 @@
 
     <!-- SCREEN 3: QUESTION / REVEAL -->
     <section class="screen" id="screen-question">
-      <div class="q-meta" id="q-meta">Question 1 of 10 &middot; AI Agents</div>
+      <div class="q-meta" id="q-meta">Live question</div>
       <h2 class="q-title" id="q-title">Loading question...</h2>
 
       <div class="points-bar-labels">
@@ -817,7 +815,6 @@
       <div class="explanation-box" id="explanation-box"></div>
 
       <button type="button" class="btn-magenta" id="submit-btn" style="width:100%;" disabled onclick="submitAnswer()">Submit</button>
-      <button type="button" class="btn-magenta" id="next-btn" style="width:100%;display:none;" onclick="nextQuestion()">Next Question &rarr;</button>
 
       <div class="reactions-bar" id="reactions-question"></div>
     </section>
@@ -851,8 +848,7 @@
       </div>
 
       <div style="display:flex;gap:10px;flex-direction:column;">
-        <button type="button" class="btn-magenta" onclick="openReviewModal('answers')">Review My Answers</button>
-        <button type="button" class="btn-outline" onclick="restartQuiz()">Play Again</button>
+        <button type="button" class="btn-magenta" onclick="openReviewModal()">Review My Answers</button>
       </div>
     </section>
   </main>
@@ -898,9 +894,7 @@
         <span>&#128250; Live presentation</span>
         <span class="live-dot"></span>
       </button>
-      <button class="nav-item" onclick="closeNav(); openReviewModal('answers')">&#128211; Review slides</button>
       <button class="nav-item" onclick="closeNav(); openQrModal()">&#128241; Share QR code</button>
-      <a class="nav-item" href="presenter.html">&#128421;&#65039; Presenter big screen</a>
       <a class="nav-item" href="index.html">&#128214; How it works</a>
     </nav>
   </div>
@@ -916,86 +910,270 @@
     </div>
   </div>
 
-  <script src="data/questions.js"></script>
   <script>
-    const QUESTIONS = window.AGENT_QUIZ_QUESTIONS;
-    const AVATARS = window.AGENT_AVATARS;
-    const QUESTION_DURATION_MS = 20000;
+    const AVATARS = ["🧑‍🚒", "🤖", "🧠", "🚀", "🦊", "⚡", "🛠️", "👾", "🦾", "🛰️"];
+    const $ = (id) => document.getElementById(id);
+    const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
+    const saved = JSON.parse(sessionStorage.getItem("player") || "null");
     const state = {
-      name: "",
-      avatar: "🤖",
-      joined: false,
-      currentIndex: 0,
-      selectedOption: null,
-      submitted: false,
-      revealed: false,
-      score: 0,
-      streak: 0,
-      bestStreak: 0,
-      correctCount: 0,
-      answers: [], // { questionId, selectedIndex, correctIndex, points }
-      timerInterval: null,
-      questionStartTime: 0,
-      currentAvailablePoints: 100,
-      hostControlled: false,
-      reactions: { "👍": 24, "❤️": 12, "😆": 7, "😮": 19, "😢": 5 },
-      chatMessages: []
+      avatar: saved?.avatar || "🤖",
+      name: saved?.name || "",
+      token: saved?.token || null,
+      live: null,
+      shownRound: null,
+      shownPhase: null,
+      selected: null,
+      sending: false,
+      deadline: 0,
+      timer: null,
+      reactions: {}
     };
+    let events = null;
+    let rejoining = false;
 
-    // BroadcastChannel for optional Presenter <-> Mobile live sync
-    const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("agent_quiz_sync") : null;
-    if (channel) {
-      channel.onmessage = (ev) => {
-        const msg = ev.data || {};
-        if (msg.type === "HOST_PING" || msg.type === "HOST_START_QUESTION" || msg.type === "HOST_REVEAL" || msg.type === "HOST_END") {
-          state.hostControlled = true;
-          document.getElementById("sync-badge").classList.add("active");
-          const soloBtn = document.getElementById("solo-start-btn");
-          if (soloBtn) soloBtn.style.display = "none";
-        }
-        if (msg.type === "HOST_START_QUESTION" && state.joined) {
-          state.currentIndex = msg.index;
-          showQuestion();
-        } else if (msg.type === "HOST_REVEAL" && state.joined && !state.revealed) {
-          revealAnswer(false);
-        } else if (msg.type === "HOST_END" && state.joined) {
-          showResults();
-        } else if (msg.type === "REACTION" && msg.emoji) {
-          state.reactions[msg.emoji] = (state.reactions[msg.emoji] || 0) + 1;
-          renderReactions();
-        } else if (msg.type === "CHAT" && msg.text) {
-          appendChatMessage(msg.sender || "Builder", msg.text);
-        }
+    async function post(action, body) {
+      const res = await fetch(`/api/${action}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: state.token, ...body })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Something went wrong");
+      return data;
+    }
+
+    function connect() {
+      if (events) events.close();
+      events = new EventSource(`/api/events?token=${encodeURIComponent(state.token)}`);
+      events.addEventListener("state", (e) => onState(JSON.parse(e.data)));
+      events.addEventListener("reactions", (e) => {
+        state.reactions = JSON.parse(e.data);
+        renderReactions();
+      });
+      events.addEventListener("chat", (e) => {
+        const m = JSON.parse(e.data);
+        appendChatMessage(m.sender, m.text);
+      });
+      events.onopen = () => $("sync-badge").classList.add("active");
+      events.onerror = () => {
+        $("sync-badge").classList.remove("active");
+        if (events.readyState === EventSource.CLOSED) setTimeout(connect, 2000);
       };
     }
 
-    // Init UI
-    const nameInput = document.getElementById("player-name");
-    const charCounter = document.getElementById("char-counter");
+    async function join() {
+      const { token } = await post("join", { name: state.name, avatar: state.avatar });
+      state.token = token;
+      state.shownRound = null;
+      sessionStorage.setItem("player", JSON.stringify({ name: state.name, avatar: state.avatar, token }));
+      connect();
+    }
+
+    async function joinGame() {
+      const btn = $("join-btn");
+      state.name = $("player-name").value.trim() || "Agent Builder";
+      btn.disabled = true;
+      try {
+        await join();
+      } catch (err) {
+        notice(err.message);
+      }
+      btn.disabled = false;
+    }
+
+    // The server restarted and forgot this player: join again with the same name
+    async function rejoin() {
+      if (rejoining) return;
+      rejoining = true;
+      events.close();
+      try {
+        await join();
+      } catch {
+        setTimeout(connect, 3000);
+      }
+      rejoining = false;
+    }
+
+    function onState(s) {
+      if (!s.me) return rejoin();
+      state.live = s;
+      state.reactions = s.reactions;
+      renderReactions();
+      $("lobby-avatar").textContent = s.me.avatar;
+      $("lobby-name").textContent = s.me.name;
+      const lobbyScope = $("lobby-scope");
+      if (s.scope) {
+        lobbyScope.hidden = false;
+        lobbyScope.textContent = s.scope.moduleTitle
+          ? `${s.scope.courseTitle} · ${s.scope.moduleTitle}`
+          : s.scope.courseTitle;
+      } else {
+        lobbyScope.hidden = true;
+      }
+
+      const changed = s.round !== state.shownRound || s.phase !== state.shownPhase;
+      if (s.round !== state.shownRound) state.selected = null;
+      state.shownRound = s.round;
+      state.shownPhase = s.phase;
+      if (s.me.option !== null) state.selected = s.me.option;
+
+      if (changed) {
+        clearInterval(state.timer);
+        hideToast();
+        closeModal();
+      }
+      if (s.phase === "question" || s.phase === "reveal") {
+        state.deadline = Date.now() + s.remainingMs;
+        renderQuestion(changed);
+      } else if (s.phase === "ended") {
+        renderResults();
+      } else {
+        $("top-progress").style.width = "0";
+        setScreen("screen-lobby");
+      }
+    }
+
+    function renderQuestion(changed) {
+      const { question: q, phase, me } = state.live;
+      const revealed = phase === "reveal";
+      $("q-title").textContent = q.text;
+      $("q-meta").textContent = revealed ? "Answer revealed" : "Live question";
+
+      const box = $("explanation-box");
+      box.classList.toggle("show", revealed);
+      box.innerHTML = revealed ? `<strong>Agent Builder Takeaway:</strong> ${esc(q.explanation)}` : "";
+
+      if (changed) {
+        setScreen("screen-question");
+        if (revealed) {
+          const correct = me.option === q.correctIndex;
+          showToast(me.option === null ? "timeout" : correct ? "correct" : "wrong", me.points, me.streak);
+        } else {
+          state.timer = setInterval(tick, 80);
+        }
+      }
+      tick();
+      renderOptions();
+    }
+
+    const timeLeft = () => Math.max(0, state.deadline - Date.now());
+    let wasOver = false;
+
+    function tick() {
+      const { phase, durationMs } = state.live;
+      const ratio = phase === "question" ? timeLeft() / durationMs : 0;
+      $("points-fill").style.width = `${ratio * 100}%`;
+      $("top-progress").style.width = `${ratio * 100}%`;
+      $("current-pts-label").textContent = `${Math.round(ratio * 100)}p`;
+      const over = phase === "question" && ratio <= 0;
+      if (over !== wasOver) {
+        wasOver = over;
+        renderOptions();
+      }
+      if (over) clearInterval(state.timer);
+    }
+
+    function renderOptions() {
+      const { question: q, phase, me } = state.live;
+      if (!q) return;
+      const revealed = phase === "reveal";
+      const answered = me.option !== null;
+      const over = timeLeft() <= 0;
+      const locked = revealed || answered || over || state.sending;
+      $("options-list").innerHTML = q.options
+        .map((opt, i) => {
+          let cls = "option-card";
+          let dot = "";
+          if (revealed) {
+            cls += i === q.correctIndex ? " correct" : " wrong-revealed wrong-mark";
+            dot = i === q.correctIndex ? "&#10003;" : "&#10005;";
+          } else if (state.selected === i) {
+            cls += " selected";
+          }
+          return `
+            <button type="button" class="${cls}" aria-pressed="${state.selected === i}" ${locked ? "disabled" : ""} onclick="pickOption(${i})">
+              <span class="radio-dot">${dot}</span>
+              <span class="option-text">${esc(opt)}${revealed && me.option === i ? " <strong>(your answer)</strong>" : ""}</span>
+              ${revealed ? `<span class="vote-count">${q.votes[i]} &#128100;</span>` : ""}
+            </button>`;
+        })
+        .join("");
+
+      const btn = $("submit-btn");
+      btn.style.display = revealed ? "none" : "inline-flex";
+      btn.disabled = locked || state.selected === null;
+      btn.textContent = answered ? "🔒 Submitted. Waiting for the reveal" : over ? "⏰ Time's up. Waiting for the reveal" : "Submit";
+    }
+
+    function pickOption(i) {
+      state.selected = i;
+      renderOptions();
+    }
+
+    async function submitAnswer() {
+      if (state.selected === null || state.sending) return;
+      const round = state.live.round;
+      state.sending = true;
+      renderOptions();
+      try {
+        await post("answer", { round, option: state.selected });
+        if (state.live.round === round) state.live.me.option = state.selected;
+      } catch (err) {
+        notice(err.message);
+      }
+      state.sending = false;
+      renderOptions();
+    }
+
+    function renderResults() {
+      const { me, leaderboard } = state.live;
+      $("top-progress").style.width = "100%";
+      $("final-avatar").textContent = me.avatar;
+      $("final-heading").textContent = `${me.name}'s Results`;
+      $("stat-score").textContent = me.score;
+      $("stat-accuracy").textContent = `${me.accuracy}%`;
+      $("stat-streak").textContent = me.bestStreak;
+      const rows = leaderboard.some((r) => r.me) ? leaderboard : [...leaderboard, { ...me, me: true }];
+      $("leaderboard-list").innerHTML = rows
+        .map(
+          (p) => `
+          <div class="leader-row ${p.me ? "me" : ""}">
+            <span><strong>#${p.rank}</strong> ${esc(p.avatar)} ${esc(p.name)}</span>
+            <span>${p.score} pts</span>
+          </div>`
+        )
+        .join("");
+      setScreen("screen-results");
+    }
+
+    function setScreen(id) {
+      document.querySelectorAll(".screen").forEach((el) => el.classList.toggle("active", el.id === id));
+    }
+
+    // Join form
+    const nameInput = $("player-name");
     nameInput.addEventListener("input", () => {
-      const val = nameInput.value;
-      charCounter.textContent = String(200 - val.length);
-      nameInput.classList.toggle("has-value", val.trim().length > 0);
+      $("char-counter").textContent = String(40 - nameInput.value.length);
+      nameInput.classList.toggle("has-value", nameInput.value.trim().length > 0);
+    });
+    nameInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") joinGame();
     });
 
     function initAvatarPicker() {
-      const grid = document.getElementById("avatar-picker");
-      grid.innerHTML = AVATARS.map(
+      $("avatar-preview").textContent = state.avatar;
+      $("avatar-picker").innerHTML = AVATARS.map(
         (av) => `<button type="button" class="avatar-opt ${av === state.avatar ? "selected" : ""}" onclick="selectAvatar('${av}')">${av}</button>`
       ).join("");
     }
-    initAvatarPicker();
-
     function toggleAvatarPicker() {
-      document.getElementById("avatar-picker").classList.toggle("open");
+      $("avatar-picker").classList.toggle("open");
     }
-
     function selectAvatar(av) {
       state.avatar = av;
-      document.getElementById("avatar-preview").textContent = av;
       initAvatarPicker();
-      document.getElementById("avatar-picker").classList.remove("open");
+      $("avatar-picker").classList.remove("open");
     }
 
     // Reactions
@@ -1006,27 +1184,19 @@
       { emoji: "😮", bg: "#ffd05b" },
       { emoji: "😢", bg: "#ffd05b" }
     ];
-
     function renderReactions() {
-      ["reactions-join", "reactions-lobby", "reactions-question"].forEach((id) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.innerHTML = REACTION_META.map(
+      ["reactions-lobby", "reactions-question"].forEach((id) => {
+        $(id).innerHTML = REACTION_META.map(
           (r) => `
           <div class="react-item">
             <button type="button" class="react-btn" style="background:${r.bg}" onclick="triggerReaction('${r.emoji}', event)">${r.emoji}</button>
-            <span class="react-count">${state.reactions[r.emoji]}</span>
+            <span class="react-count">${state.reactions[r.emoji] || 0}</span>
           </div>`
         ).join("");
       });
     }
-    renderReactions();
-
     function triggerReaction(emoji, event) {
-      state.reactions[emoji] = (state.reactions[emoji] || 0) + 1;
-      renderReactions();
-      if (channel) channel.postMessage({ type: "REACTION", emoji });
-
+      post("reaction", { emoji }).catch(() => {});
       const pop = document.createElement("span");
       pop.className = "float-emoji";
       pop.textContent = emoji;
@@ -1036,361 +1206,103 @@
       setTimeout(() => pop.remove(), 950);
     }
 
-    function setScreen(id) {
-      document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
-      document.getElementById(id).classList.add("active");
-    }
-
-    function joinGame() {
-      const entered = nameInput.value.trim();
-      state.name = entered || "Agent Builder";
-      state.joined = true;
-      document.getElementById("lobby-avatar").textContent = state.avatar;
-      document.getElementById("lobby-name").textContent = state.name;
-      setScreen("screen-lobby");
-      if (channel) {
-        channel.postMessage({ type: "PLAYER_JOIN", name: state.name, avatar: state.avatar });
-      }
-    }
-
-    function startQuizFromLobby() {
-      state.currentIndex = 0;
-      showQuestion();
-    }
-
-    function showQuestion() {
-      clearInterval(state.timerInterval);
-      hideToast();
-      const q = QUESTIONS[state.currentIndex];
-      state.selectedOption = null;
-      state.submitted = false;
-      state.revealed = false;
-      state.currentAvailablePoints = 100;
-
-      document.getElementById("top-progress").style.width = `${((state.currentIndex + 1) / QUESTIONS.length) * 100}%`;
-      document.getElementById("q-meta").textContent = `Quiz question ${state.currentIndex + 1} of ${QUESTIONS.length}`;
-      document.getElementById("q-title").textContent = q.question;
-      document.getElementById("current-pts-label").textContent = "100p";
-      document.getElementById("points-fill").style.width = "100%";
-
-      const submitBtn = document.getElementById("submit-btn");
-      submitBtn.style.display = "inline-flex";
-      submitBtn.disabled = true;
-      submitBtn.innerHTML = "Submit";
-
-      const nextBtn = document.getElementById("next-btn");
-      nextBtn.style.display = "none";
-
-      const expBox = document.getElementById("explanation-box");
-      expBox.classList.remove("show");
-      expBox.textContent = "";
-
-      renderOptions();
-      setScreen("screen-question");
-
-      state.questionStartTime = Date.now();
-      state.timerInterval = setInterval(() => {
-        const elapsed = Date.now() - state.questionStartTime;
-        const ratio = Math.max(0, 1 - elapsed / QUESTION_DURATION_MS);
-        state.currentAvailablePoints = Math.max(10, Math.round(ratio * 100));
-        document.getElementById("points-fill").style.width = `${ratio * 100}%`;
-        document.getElementById("current-pts-label").textContent = `${Math.round(ratio * 100)}p`;
-
-        if (ratio <= 0) {
-          clearInterval(state.timerInterval);
-          if (!state.revealed) {
-            revealAnswer(true);
-          }
-        }
-      }, 80);
-    }
-
-    function renderOptions() {
-      const q = QUESTIONS[state.currentIndex];
-      const list = document.getElementById("options-list");
-      list.innerHTML = q.options
-        .map((opt, idx) => {
-          const isSelected = state.selectedOption === idx;
-          let cls = "option-card";
-          let dotContent = "";
-          if (isSelected && !state.revealed) cls += " selected";
-          if (state.revealed) {
-            if (idx === q.correctIndex) {
-              cls += " correct";
-              dotContent = "&#10003;";
-            } else {
-              cls += " wrong-revealed wrong-mark";
-              dotContent = "&#10005;";
-            }
-          }
-          const votes = q.simulatedVotes[idx] + (state.revealed && isSelected ? 1 : 0);
-          return `
-            <button type="button" class="${cls}" ${state.submitted || state.revealed ? "disabled" : ""} onclick="pickOption(${idx})">
-              <span class="radio-dot">${dotContent}</span>
-              <span class="option-text">${opt}</span>
-              ${state.revealed ? `<span class="vote-count">${votes} &#128100;</span>` : ""}
-            </button>`;
-        })
-        .join("");
-    }
-
-    function pickOption(idx) {
-      if (state.submitted || state.revealed) return;
-      state.selectedOption = idx;
-      document.getElementById("submit-btn").disabled = false;
-      renderOptions();
-    }
-
-    function submitAnswer() {
-      if (state.selectedOption === null || state.submitted) return;
-      state.submitted = true;
-      const submitBtn = document.getElementById("submit-btn");
-      submitBtn.disabled = true;
-      submitBtn.innerHTML = "&#128274; Submitted";
-      renderOptions();
-
-      if (channel) {
-        channel.postMessage({
-          type: "PLAYER_ANSWER",
-          name: state.name,
-          questionIndex: state.currentIndex,
-          selectedOption: state.selectedOption
-        });
-      }
-
-      // In solo mode, reveal shortly after submitting so mobile play feels snappy
-      if (!state.hostControlled) {
-        clearInterval(state.timerInterval);
-        setTimeout(() => revealAnswer(false), 550);
-      }
-    }
-
-    function revealAnswer(timedOut) {
-      if (state.revealed) return;
-      clearInterval(state.timerInterval);
-      state.revealed = true;
-      const q = QUESTIONS[state.currentIndex];
-      const isCorrect = state.submitted && state.selectedOption === q.correctIndex;
-
-      let earned = 0;
-      if (isCorrect) {
-        state.streak += 1;
-        state.bestStreak = Math.max(state.bestStreak, state.streak);
-        state.correctCount += 1;
-        const streakBonus = state.streak > 1 ? (state.streak - 1) * 5 : 0;
-        earned = Math.min(100, state.currentAvailablePoints + streakBonus);
-        state.score += earned;
-        showToast("correct", earned, state.streak);
-      } else if (!state.submitted && timedOut) {
-        state.streak = 0;
-        showToast("timeout", 0, 0);
-      } else {
-        state.streak = 0;
-        showToast("wrong", 0, 0);
-      }
-
-      state.answers[state.currentIndex] = {
-        questionId: q.id,
-        question: q.question,
-        selectedIndex: state.selectedOption,
-        correctIndex: q.correctIndex,
-        points: earned
-      };
-
-      renderOptions();
-      const expBox = document.getElementById("explanation-box");
-      expBox.innerHTML = `<strong>Agent Builder Takeaway:</strong> ${q.explanation}`;
-      expBox.classList.add("show");
-
-      document.getElementById("submit-btn").style.display = "none";
-      if (!state.hostControlled) {
-        const nextBtn = document.getElementById("next-btn");
-        nextBtn.style.display = "inline-flex";
-        nextBtn.textContent = state.currentIndex < QUESTIONS.length - 1 ? "Next Question →" : "See Final Leaderboard →";
-      }
-    }
-
-    function showToast(kind, pts, streak) {
-      const toast = document.getElementById("bottom-toast");
-      const icon = document.getElementById("toast-icon");
-      const streakNum = document.getElementById("toast-streak-num");
-      const text = document.getElementById("toast-text");
-      const ptsEl = document.getElementById("toast-points");
-
-      toast.classList.remove("timeout");
-      if (kind === "correct") {
-        icon.style.background = "var(--correct-green)";
+    // Toast
+    function showToast(kind, pts, streak, message) {
+      const icon = $("toast-icon");
+      const text = $("toast-text");
+      const ptsEl = $("toast-points");
+      const good = kind === "correct";
+      $("bottom-toast").classList.toggle("timeout", !good);
+      icon.style.background = good ? "var(--correct-green)" : "var(--wrong-red)";
+      ptsEl.style.display = good ? "inline-block" : "none";
+      if (good) {
         icon.innerHTML = `&#10003;<span class="streak-num-badge">${streak}</span>`;
         text.textContent = streak >= 3 ? `${streak} in a row! 🔥` : streak === 2 ? "Two in a row!" : "Correct!";
-        ptsEl.style.display = "inline-block";
         ptsEl.textContent = `+ ${pts}`;
-      } else if (kind === "timeout") {
-        toast.classList.add("timeout");
-        icon.style.background = "var(--wrong-red)";
-        icon.innerHTML = "&#9200;";
-        text.textContent = "Time's up!";
-        ptsEl.style.display = "none";
       } else {
-        toast.classList.add("timeout");
-        icon.style.background = "var(--wrong-red)";
-        icon.innerHTML = "&#10005;";
-        text.textContent = "Not quite!";
-        ptsEl.style.display = "inline-block";
-        ptsEl.style.background = "#f3d5d5";
-        ptsEl.style.color = "#8b1e1e";
-        ptsEl.textContent = "+ 0";
+        icon.innerHTML = kind === "timeout" ? "&#9200;" : "&#10005;";
+        text.textContent = message || (kind === "timeout" ? "No answer submitted" : "Not quite!");
       }
-      toast.classList.add("show");
+      $("bottom-toast").classList.add("show");
     }
-
     function hideToast() {
-      document.getElementById("bottom-toast").classList.remove("show");
+      $("bottom-toast").classList.remove("show");
     }
-
-    function nextQuestion() {
-      hideToast();
-      if (state.currentIndex < QUESTIONS.length - 1) {
-        state.currentIndex += 1;
-        showQuestion();
-      } else {
-        showResults();
-      }
-    }
-
-    function showResults() {
-      clearInterval(state.timerInterval);
-      hideToast();
-      document.getElementById("final-avatar").textContent = state.avatar;
-      document.getElementById("final-heading").textContent = `${state.name}'s Results`;
-      document.getElementById("stat-score").textContent = state.score;
-      document.getElementById("stat-accuracy").textContent = `${Math.round((state.correctCount / QUESTIONS.length) * 100)}%`;
-      document.getElementById("stat-streak").textContent = state.bestStreak;
-
-      const board = [
-        ...window.SIMULATED_PLAYERS.map((p) => ({ ...p, me: false })),
-        { name: state.name, avatar: state.avatar, score: state.score, me: true }
-      ].sort((a, b) => b.score - a.score);
-
-      document.getElementById("leaderboard-list").innerHTML = board
-        .map(
-          (p, i) => `
-          <div class="leader-row ${p.me ? "me" : ""}">
-            <span><strong>#${i + 1}</strong> ${p.avatar} ${p.name}</span>
-            <span>${p.score} pts</span>
-          </div>`
-        )
-        .join("");
-
-      setScreen("screen-results");
-    }
-
-    function restartQuiz() {
-      state.score = 0;
-      state.streak = 0;
-      state.bestStreak = 0;
-      state.correctCount = 0;
-      state.answers = [];
-      state.currentIndex = 0;
-      showQuestion();
+    function notice(message) {
+      showToast("wrong", 0, 0, message);
+      setTimeout(() => {
+        if ($("toast-text").textContent === message) hideToast();
+      }, 3500);
     }
 
     // Chat
     function toggleChat() {
-      document.getElementById("chat-drawer").classList.toggle("open");
+      $("chat-drawer").classList.toggle("open");
     }
-
-    function sendChat(e) {
+    async function sendChat(e) {
       e.preventDefault();
-      const input = document.getElementById("chat-input");
+      const input = $("chat-input");
       const text = input.value.trim();
       if (!text) return;
-      input.value = "";
-      const sender = state.name || "Guest";
-      appendChatMessage(sender, text);
-      if (channel) channel.postMessage({ type: "CHAT", sender, text });
+      if (!state.token) return notice("Join the game to chat");
+      try {
+        await post("chat", { text });
+        input.value = "";
+      } catch (err) {
+        notice(err.message);
+      }
     }
-
     function appendChatMessage(sender, text) {
-      const box = document.getElementById("chat-messages");
-      const empty = box.querySelector(".chat-empty");
-      if (empty) empty.remove();
+      const box = $("chat-messages");
+      box.querySelector(".chat-empty")?.remove();
       const div = document.createElement("div");
       div.className = "chat-msg";
-      div.innerHTML = `<strong>${sender}:</strong> ${text.replace(/</g, "&lt;")}`;
+      div.innerHTML = `<strong>${esc(sender)}:</strong> ${esc(text)}`;
       box.appendChild(div);
       box.scrollTop = box.scrollHeight;
     }
 
-    // Nav Drawer
+    // Menu and modals
     function openNav() {
-      document.getElementById("nav-backdrop").classList.add("open");
+      $("nav-backdrop").classList.add("open");
     }
     function closeNav() {
-      document.getElementById("nav-backdrop").classList.remove("open");
+      $("nav-backdrop").classList.remove("open");
     }
-
-    // Review Slides & QR Modals
-    function openReviewModal(tab) {
-      document.getElementById("modal-title").textContent = "AI Agent Basics Quiz";
-      renderReviewContent(tab);
-      document.getElementById("modal-overlay").classList.add("open");
-    }
-
-    function renderReviewContent(tab) {
-      const body = document.getElementById("modal-body");
-      const tabsHtml = `
-        <div class="tabs-row">
-          <button class="tab-btn ${tab === "answers" ? "active" : ""}" onclick="renderReviewContent('answers')">My Answers</button>
-          <button class="tab-btn ${tab === "slides" ? "active" : ""}" onclick="renderReviewContent('slides')">All Slides</button>
-        </div>`;
-
-      if (tab === "answers") {
-        if (!state.answers.length) {
-          body.innerHTML = tabsHtml + `<p style="color:var(--text-secondary);text-align:center;padding:18px 0;">You haven't answered any questions yet.</p>`;
-          return;
-        }
-        body.innerHTML =
-          tabsHtml +
-          state.answers
-            .filter(Boolean)
-            .map((a, idx) => {
-              const q = QUESTIONS[idx];
-              const ok = a.selectedIndex === a.correctIndex;
-              return `<div style="padding:10px 0;border-bottom:1px solid #eef2f2;">
-                <div style="font-weight:700;font-size:0.92rem;">Q${idx + 1}. ${q.question}</div>
-                <div style="font-size:0.85rem;margin-top:4px;color:${ok ? "var(--correct-green)" : "var(--wrong-red)"};">
-                  ${ok ? "✓" : "✕"} Your answer: ${a.selectedIndex !== null ? q.options[a.selectedIndex] : "No answer"} (+${a.points}p)
+    function openReviewModal() {
+      const review = state.live?.me?.review || [];
+      $("modal-title").textContent = "My Answers";
+      $("modal-body").innerHTML = review.length
+        ? review
+            .map(
+              (a) => `<div style="padding:10px 0;border-bottom:1px solid #eef2f2;">
+                <div style="font-weight:700;font-size:0.92rem;">${esc(a.question)}</div>
+                <div style="font-size:0.85rem;margin-top:4px;color:${a.isCorrect ? "var(--correct-green)" : "var(--wrong-red)"};">
+                  ${a.isCorrect ? "✓" : "✕"} Your answer: ${esc(a.answer ?? "No answer")} (+${a.points}p)
                 </div>
-              </div>`;
-            })
-            .join("");
-      } else {
-        body.innerHTML =
-          tabsHtml +
-          QUESTIONS.map(
-            (q, i) => `<div style="padding:10px 0;border-bottom:1px solid #eef2f2;">
-              <div style="font-weight:700;font-size:0.92rem;">${i + 1}. ${q.question}</div>
-              <div style="font-size:0.84rem;color:var(--correct-green);margin-top:4px;">Answer: ${q.options[q.correctIndex]}</div>
-            </div>`
-          ).join("");
-      }
+                ${a.isCorrect ? "" : `<div style="font-size:0.85rem;margin-top:4px;color:var(--correct-green);">Answer: ${esc(a.correct)}</div>`}
+              </div>`
+            )
+            .join("")
+        : `<p style="color:var(--text-secondary);text-align:center;padding:18px 0;">No questions were asked while you were here.</p>`;
+      $("modal-overlay").classList.add("open");
     }
-
     function openQrModal() {
-      const shareUrl = window.location.href;
-      const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(shareUrl)}`;
-      document.getElementById("modal-title").textContent = "Share Quiz QR Code";
-      document.getElementById("modal-body").innerHTML = `
+      const shareUrl = new URL("quiz.html", location.href).href;
+      $("modal-title").textContent = "Share Quiz QR Code";
+      $("modal-body").innerHTML = `
         <div style="text-align:center;padding:10px 0;">
-          <img src="${qrSrc}" alt="QR Code to join quiz" style="width:190px;height:190px;border-radius:10px;border:1px solid #e3ebeb;" />
-          <p style="font-size:0.85rem;color:var(--text-secondary);word-break:break-all;margin:12px 0 0;">${shareUrl}</p>
+          <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(shareUrl)}" alt="QR Code to join quiz" style="width:190px;height:190px;border-radius:10px;border:1px solid #e3ebeb;" />
+          <p style="font-size:0.85rem;color:var(--text-secondary);word-break:break-all;margin:12px 0 0;">${esc(shareUrl)}</p>
         </div>`;
-      document.getElementById("modal-overlay").classList.add("open");
+      $("modal-overlay").classList.add("open");
+    }
+    function closeModal() {
+      $("modal-overlay").classList.remove("open");
     }
 
-    function closeModal() {
-      document.getElementById("modal-overlay").classList.remove("open");
-    }
+    initAvatarPicker();
+    if (state.token) connect();
   </script>
 </body>
 </html>

@@ -1,0 +1,11 @@
+{
+  "name": "ahaslides-question-time-mobile",
+  "version": "1.0.0",
+  "description": "AhaSlides-inspired live audience quiz explainer and AI Agent Builders quiz game",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "eval": "node --test --test-name-pattern=\"Eval\" tests/quiz.test.mjs"
+  }
+}

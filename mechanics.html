@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Game Mechanics Deep Dive — Last 2 Annotated Screens</title>
+  <link rel="stylesheet" href="styles/theme.css" />
+  <style>
+    .container {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 24px 20px 72px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+
+    .hero-banner {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 26px 28px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 26px;
+    }
+
+    .hero-banner h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.5rem, 2.8vw, 2.1rem);
+    }
+
+    .hero-banner p {
+      margin: 0;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 22px;
+    }
+
+    .mech-panel {
+      background: #ffffff;
+      border-radius: var(--radius-md);
+      padding: 22px;
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .mech-panel img {
+      width: 100%;
+      max-height: 460px;
+      object-fit: contain;
+      background: #f4f8f8;
+      border-radius: 12px;
+      border: 1px solid #e2eceb;
+    }
+
+    .badge {
+      display: inline-block;
+      background: #fce4ec;
+      color: var(--accent-magenta);
+      font-weight: 700;
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .mech-list {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--text-secondary);
+      line-height: 1.65;
+      font-size: 0.94rem;
+    }
+
+    .mech-list li {
+      margin-bottom: 6px;
+    }
+
+    .impl-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 26px;
+      background: #ffffff;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+    }
+
+    .impl-table th,
+    .impl-table td {
+      padding: 13px 16px;
+      text-align: left;
+      border-bottom: 1px solid #eef2f2;
+      font-size: 0.92rem;
+    }
+
+    .impl-table th {
+      background: var(--bg-mint-light);
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div class="snow-backdrop" aria-hidden="true"></div>
+
+  <div class="app-layer container">
+    <header class="topbar">
+      <a href="index.html" class="brand-mark">
+        <span class="brand-spark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="26" height="26">
+            <path d="M16 3c1.6 5.2 3.2 7.5 8.5 9-5.3 1.5-6.9 3.8-8.5 9-1.6-5.2-3.2-7.5-8.5-9 5.3-1.5 6.9-3.8 8.5-9z" fill="#D81B60"/>
+          </svg>
+        </span>
+        <span>AgentSlides &middot; Game Mechanics</span>
+      </a>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a href="index.html" class="btn-outline">&larr; Full Explainer</a>
+        <a href="quiz.html" class="btn-magenta">Play Quiz &rarr;</a>
+      </div>
+    </header>
+
+    <section class="hero-banner">
+      <span class="badge">Annotated Mechanics Breakdown</span>
+      <h1>The Two Core Game Mechanics Highlighted in Your Last 2 Screenshots</h1>
+      <p>
+        Your last two annotated screenshots pinpoint the exact UX mechanisms that make AhaSlides feel like a live game show rather than a static form:
+        <strong>(1) Live Presentation State Anchoring</strong> and <strong>(2) Timed Submission Lock + Live Crowd Reactions + Time&rsquo;s Up Feedback</strong>.
+      </p>
+    </section>
+
+    <div class="two-col">
+      <!-- Image 13 -->
+      <article class="mech-panel">
+        <div>
+          <span class="badge">Screenshot 13 &middot; Live State &amp; Navigation</span>
+          <h2 style="margin:8px 0 4px;font-size:1.25rem;">Live Presentation Drawer &amp; Green Sync Dot</h2>
+        </div>
+        <img src="assets/reference/screen-13.jpeg" alt="Annotated screenshot pointing to Live presentation in navigation drawer" />
+        <ul class="mech-list">
+          <li><strong>Red Arrow Target (<code>Live presentation ●</code>):</strong> Anchors the player to the active host-controlled slide even if they open <em>Review slides</em> or <em>Share QR code</em>.</li>
+          <li><strong>Non-blocking Drawer:</strong> Opens over the active question without losing timer state or selected answers.</li>
+          <li><strong>Our Implementation:</strong> In <code>quiz.html</code>, the hamburger menu includes <code>Live presentation</code> with a green live dot and <code>Share QR code</code>. Players review their own answers once the instructor ends the quiz.</li>
+        </ul>
+      </article>
+
+      <!-- Image 14 -->
+      <article class="mech-panel">
+        <div>
+          <span class="badge">Screenshot 14 &middot; Timer, Reactions &amp; Lock</span>
+          <h2 style="margin:8px 0 4px;font-size:1.25rem;">Submit Lock, Crowd Emoji Bar &amp; Time&rsquo;s Up Alarm</h2>
+        </div>
+        <img src="assets/reference/screen-14.jpeg" alt="Annotated screenshot circling reactions, Submit lock, and Time's up alarm" />
+        <ul class="mech-list">
+          <li><strong>Disabled Submit + Lock:</strong> Once the timer hits <code>0p</code>, unanswered radios lock and <em>Submit</em> stays disabled so late guesses cannot sneak in.</li>
+          <li><strong>5-Emoji Crowd Pulse:</strong> Players tap &#128077; &#10084;&#65039; &#128518; &#128558; &#128546; continuously; live counters (34, 46, 39, 60, 36) create room energy even during reveals.</li>
+          <li><strong><code>&#9200; Time&rsquo;s up!</code> Alarm Toast:</strong> If no answer was submitted before the 20s bar drains, the bottom banner swaps from green streak points to an alarm state.</li>
+        </ul>
+      </article>
+    </div>
+
+    <table class="impl-table">
+      <thead>
+        <tr>
+          <th>Mechanic</th>
+          <th>Behavior in Reference</th>
+          <th>Implemented &amp; Tested In</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Speed-Decay Bar (0p&ndash;100p)</strong></td>
+          <td>Drains linearly during the question window; faster correct answers earn up to 100p</td>
+          <td><code>quiz.html</code> + <code>tests/quiz.test.mjs</code></td>
+        </tr>
+        <tr>
+          <td><strong>Streak Multiplier Toast</strong></td>
+          <td>Consecutive correct answers show hexagon streak badge + bonus points</td>
+          <td><code>quiz.html</code> + <code>tests/quiz.test.mjs</code></td>
+        </tr>
+        <tr>
+          <td><strong>Time&rsquo;s Up Alarm Toast</strong></td>
+          <td>Timer expiration without submission triggers <code>Time's up!</code> and resets streak</td>
+          <td><code>quiz.html</code> + <code>tests/quiz.test.mjs</code></td>
+        </tr>
+        <tr>
+          <td><strong>Live Drawer &amp; Slide Review</strong></td>
+          <td>Return to the live question or share the QR code</td>
+          <td><code>quiz.html</code> + <code>presenter.html</code></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</body>
+</html>

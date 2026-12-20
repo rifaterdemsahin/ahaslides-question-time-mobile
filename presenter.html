@@ -160,6 +160,153 @@
       flex-wrap: wrap;
       gap: 10px;
     }
+
+    .scope-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid #c7d9d8;
+      border-radius: var(--radius-pill);
+      padding: 4px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .scope-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 10px;
+      align-items: end;
+      margin: 14px 0 6px;
+    }
+    @media (max-width: 640px) {
+      .scope-bar {
+        grid-template-columns: 1fr;
+      }
+    }
+    .scope-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .scope-field label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+    }
+    .scope-field select {
+      font: inherit;
+      font-size: 0.92rem;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 2px solid #d2e2e1;
+      background: #ffffff;
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+    .scope-field select:focus-visible {
+      border-color: var(--accent-magenta);
+      outline: none;
+    }
+    .scope-count {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      padding-bottom: 10px;
+      white-space: nowrap;
+    }
+    .q-module-badge {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: #eef4f4;
+      border-radius: 6px;
+      padding: 2px 7px;
+      margin-left: 8px;
+      white-space: nowrap;
+    }
+    .question-list {
+      list-style: none;
+      margin: 10px 0 0;
+      padding: 0;
+      display: grid;
+      gap: 8px;
+    }
+    .question-list button {
+      width: 100%;
+      text-align: left;
+      font: inherit;
+      font-size: 0.94rem;
+      background: #ffffff;
+      color: var(--text-primary);
+      border: 2px solid #e1ebeb;
+      border-radius: 10px;
+      padding: 10px 14px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .question-list button:hover,
+    .question-list button:focus-visible {
+      border-color: var(--accent-magenta);
+    }
+    .question-list button.live {
+      border-color: var(--accent-magenta);
+      background: #fce4ec;
+    }
+    .q-tag {
+      font-weight: 700;
+      font-size: 0.8rem;
+      white-space: nowrap;
+      color: var(--text-secondary);
+    }
+    .live .q-tag {
+      color: var(--accent-magenta);
+    }
+    .host-controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .btn-azure {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: #2f2f2f;
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 20px;
+      font: inherit;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      width: min(300px, 100%);
+    }
+    .btn-azure:hover {
+      background: #1a1a1a;
+    }
+    .auth-divider {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      margin: 14px 0 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .error-text {
+      color: var(--wrong-red);
+      min-height: 1.3em;
+      margin: 8px 0 0;
+    }
+    [hidden] {
+      display: none !important;
+    }
   </style>
 </head>
 <body>
@@ -173,6 +320,7 @@
         <span id="join-link-text">quiz.html</span>
       </div>
       <a href="quiz.html" target="_blank" class="btn-magenta" style="font-size:0.88rem;padding:9px 14px;">Open Player Tab &nearr;</a>
+      <a href="presenter.html?screen" target="_blank" id="screen-link" style="color:#9fc5c2;font-size:0.84rem;">Open projector view &nearr;</a>
       <a href="index.html" style="color:#9fc5c2;font-size:0.84rem;text-decoration:none;">&larr; How It Works</a>
     </aside>
 
@@ -180,6 +328,7 @@
       <div class="stage-topbar">
         <div class="stage-join-banner">
           To join, open: <strong id="top-join-url">quiz.html</strong>
+          <span class="scope-pill" id="active-scope-pill" hidden></span>
         </div>
         <div class="brand-mark">
           <span>AgentSlides</span>
@@ -187,134 +336,276 @@
       </div>
 
       <div class="stage-card" id="stage-card"></div>
+      <form class="stage-card" id="login-card" hidden onsubmit="login(event)">
+        <h1 style="margin:0 0 8px;font-size:1.5rem;">Instructor sign in</h1>
+        <p id="login-subtitle" style="margin:0 0 14px;color:var(--text-secondary);">Sign in to choose courses, modules, and questions</p>
+        <a id="azure-login-btn" href="/auth/login" class="btn-azure" hidden>
+          <svg width="18" height="18" viewBox="0 0 21 21" aria-hidden="true">
+            <rect x="1" y="1" width="9" height="9" fill="#f25022"/>
+            <rect x="11" y="1" width="9" height="9" fill="#7fba00"/>
+            <rect x="1" y="11" width="9" height="9" fill="#00a4ef"/>
+            <rect x="11" y="11" width="9" height="9" fill="#ffb900"/>
+          </svg>
+          Sign in with Microsoft (Azure)
+        </a>
+        <div id="passcode-divider" class="auth-divider" hidden>or passcode</div>
+        <div id="passcode-section" style="display:flex;flex-direction:column;align-items:center;width:100%;" hidden>
+          <label for="passcode" style="margin-bottom:8px;color:var(--text-secondary);font-size:0.9rem;">Enter the passcode</label>
+          <input id="passcode" type="password" autocomplete="current-password" style="font-size:1rem;padding:12px;border-radius:10px;border:1px solid #b9c8c7;width:min(300px,100%);margin-bottom:12px;" />
+          <button type="submit" class="btn-magenta">Sign in</button>
+        </div>
+      </form>
+      <p class="error-text" id="error-text" role="alert"></p>
+      <div class="scope-bar" id="scope-bar" hidden>
+        <div class="scope-field">
+          <label for="course-select">Course</label>
+          <select id="course-select" onchange="onCourseChange()"></select>
+        </div>
+        <div class="scope-field">
+          <label for="module-select">Module</label>
+          <select id="module-select" onchange="onModuleChange()"></select>
+        </div>
+        <div class="scope-count" id="scope-count"></div>
+      </div>
+      <p id="scope-description" style="margin:2px 0 8px;font-size:0.86rem;color:var(--text-secondary);" hidden></p>
+      <ol class="question-list" id="question-list" aria-label="Choose the live question" hidden></ol>
 
       <div class="stage-footer">
-        <div id="footer-status">Lobby ready &middot; Synced via BroadcastChannel</div>
-        <div style="display:flex;gap:8px;">
-          <button type="button" class="btn-outline" style="padding:7px 12px;font-size:0.85rem;" onclick="resetPresenter()">Reset Lobby</button>
+        <div id="footer-status" role="status">Connecting...</div>
+        <div id="deployed-at"></div>
+        <div style="display:flex;gap:8px;" id="footer-actions" hidden>
+          <button type="button" class="btn-outline" style="padding:7px 12px;font-size:0.85rem;" onclick="act('end')">End Quiz</button>
+          <button type="button" class="btn-outline" style="padding:7px 12px;font-size:0.85rem;" onclick="act('reset')">Reset Scores</button>
+          <button type="button" class="btn-outline" style="padding:7px 12px;font-size:0.85rem;" onclick="logout()">Sign out</button>
         </div>
       </div>
     </section>
   </div>
 
-  <script src="data/questions.js"></script>
   <script>
-    const QUESTIONS = window.AGENT_QUIZ_QUESTIONS;
-    const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("agent_quiz_sync") : null;
+    const $ = (id) => document.getElementById(id);
+    const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+    // ?screen is for the projector: it never shows the list of upcoming questions
+    const isScreen = new URLSearchParams(location.search).has("screen");
+    let live = null;
+    let deadline = 0;
+    let events = null;
 
-    const joinUrl = new URL("quiz.html", window.location.href).href;
-    document.getElementById("join-link-text").textContent = joinUrl;
-    document.getElementById("top-join-url").textContent = joinUrl;
-    document.getElementById("qr-img").src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(joinUrl)}`;
+    const joinUrl = new URL("quiz.html", location.href).href;
+    $("join-link-text").textContent = joinUrl;
+    $("top-join-url").textContent = joinUrl;
+    $("qr-img").src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(joinUrl)}`;
+    $("screen-link").hidden = isScreen;
 
-    const hostState = {
-      phase: "lobby", // lobby | question | reveal | done
-      qIndex: 0,
-      players: [],
-      votes: [0, 0, 0, 0]
-    };
-
-    if (channel) {
-      setInterval(() => channel.postMessage({ type: "HOST_PING" }), 1500);
-      channel.onmessage = (ev) => {
-        const msg = ev.data || {};
-        if (msg.type === "PLAYER_JOIN") {
-          if (!hostState.players.some((p) => p.name === msg.name)) {
-            hostState.players.push({ name: msg.name, avatar: msg.avatar || "🤖" });
-            renderStage();
-          }
-        } else if (msg.type === "PLAYER_ANSWER" && msg.questionIndex === hostState.qIndex) {
-          hostState.votes[msg.selectedOption] = (hostState.votes[msg.selectedOption] || 0) + 1;
-          renderStage();
-        }
+    function connect() {
+      if (events) events.close();
+      events = new EventSource(`/api/events${isScreen ? "?screen" : ""}`);
+      events.addEventListener("state", (e) => {
+        live = JSON.parse(e.data);
+        deadline = Date.now() + (live.remainingMs || 0);
+        render();
+      });
+      events.onerror = () => {
+        $("footer-status").textContent = "Reconnecting...";
+        if (events.readyState === EventSource.CLOSED) setTimeout(connect, 2000);
       };
     }
 
+    async function post(action, body = {}) {
+      $("error-text").textContent = "";
+      try {
+        const res = await fetch(`/api/host/${action}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Something went wrong");
+        return true;
+      } catch (err) {
+        $("error-text").textContent = err.message;
+        return false;
+      }
+    }
+    const act = (action, body) => post(action, body);
+
+    const authError = new URLSearchParams(location.search).get("authError");
+    if (authError) {
+      $("error-text").textContent = authError;
+      history.replaceState(null, "", location.pathname);
+    }
+
+    async function logout() {
+      await post("logout");
+      connect();
+    }
+
+    async function login(e) {
+      e.preventDefault();
+      if (await post("login", { passcode: $("passcode").value })) {
+        $("passcode").value = "";
+        connect();
+      }
+    }
+
+    function onCourseChange() {
+      const courseId = $("course-select").value;
+      act("scope", { courseId, moduleId: null });
+    }
+
+    function onModuleChange() {
+      const courseId = $("course-select").value;
+      const moduleId = $("module-select").value || null;
+      act("scope", { courseId, moduleId });
+    }
+
+    function render() {
+      const host = live.host;
+      const needsLogin = !isScreen && !host;
+      const auth = live.auth || {};
+      $("login-card").hidden = !needsLogin;
+      $("azure-login-btn").hidden = !auth.azureEnabled;
+      $("passcode-divider").hidden = !(auth.azureEnabled && auth.passcodeEnabled);
+      $("passcode-section").hidden = !auth.passcodeEnabled;
+      $("passcode").required = Boolean(auth.passcodeEnabled);
+      $("stage-card").hidden = needsLogin;
+      $("scope-bar").hidden = !host || !(host.courses && host.courses.length);
+      $("question-list").hidden = !host;
+      $("footer-actions").hidden = !host;
+
+      const scopePill = $("active-scope-pill");
+      if (live.scope && !needsLogin) {
+        scopePill.hidden = false;
+        scopePill.textContent = live.scope.moduleTitle
+          ? `${live.scope.courseTitle} · ${live.scope.moduleTitle}`
+          : live.scope.courseTitle;
+      } else {
+        scopePill.hidden = true;
+      }
+
+      $("deployed-at").textContent = live.deployedAt
+        ? `Last deployed: ${new Date(live.deployedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`
+        : "Last deployed: not deployed (running locally)";
+      if (!needsLogin) renderStage();
+      if (host) renderList(host);
+      tick();
+    }
+
+    function renderList(host) {
+      const focused = document.activeElement?.dataset?.id;
+      const courses = host.courses || [];
+      const currentCourse = courses.find((c) => c.id === host.currentCourseId) || courses[0] || null;
+      const currentModuleId = host.currentModuleId || "";
+
+      if (courses.length) {
+        $("course-select").innerHTML = courses
+          .map((c) => `<option value="${esc(c.id)}" ${c.id === currentCourse?.id ? "selected" : ""}>${esc(c.title)}</option>`)
+          .join("");
+        const mods = currentCourse?.modules || [];
+        $("module-select").innerHTML =
+          `<option value="" ${!currentModuleId ? "selected" : ""}>All modules (${mods.length})</option>` +
+          mods
+            .map((m) => {
+              const count = host.questions.filter((q) => q.courseId === currentCourse.id && q.moduleId === m.id).length;
+              return `<option value="${esc(m.id)}" ${m.id === currentModuleId ? "selected" : ""}>${esc(m.title)} (${count})</option>`;
+            })
+            .join("");
+      }
+
+      const moduleTitles = new Map();
+      for (const c of courses) for (const m of c.modules || []) moduleTitles.set(m.id, m.title);
+
+      const visible = currentCourse
+        ? host.questions.filter(
+            (q) => q.courseId === currentCourse.id && (!currentModuleId || q.moduleId === currentModuleId)
+          )
+        : host.questions;
+
+      $("scope-count").textContent = `${visible.length} ${visible.length === 1 ? "question" : "questions"}`;
+      const activeMod = currentCourse && currentModuleId
+        ? (currentCourse.modules || []).find((m) => m.id === currentModuleId)
+        : null;
+      const descEl = $("scope-description");
+      if (activeMod?.description) {
+        descEl.hidden = false;
+        descEl.textContent = activeMod.description;
+      } else {
+        descEl.hidden = true;
+      }
+
+      $("question-list").innerHTML = visible.length
+        ? visible
+            .map((q, i) => {
+              const isLive = q.id === host.liveId;
+              const tag = isLive ? "● Live" : q.asked ? "Asked ✓" : "Show";
+              const modLabel =
+                !currentModuleId && q.moduleId && moduleTitles.has(q.moduleId)
+                  ? `<span class="q-module-badge">${esc(moduleTitles.get(q.moduleId))}</span>`
+                  : "";
+              return `<li><button type="button" data-id="${q.id}" class="${isLive ? "live" : ""}" ${isLive ? "disabled" : ""} onclick="act('select', { questionId: ${q.id} })">
+                <span>${i + 1}. ${esc(q.text)}${modLabel}</span><span class="q-tag">${tag}</span>
+              </button></li>`;
+            })
+            .join("")
+        : `<li style="color:var(--text-secondary);padding:12px 4px;">No questions in this module yet.</li>`;
+      if (focused) document.querySelector(`[data-id="${focused}"]`)?.focus();
+    }
+
     function renderStage() {
-      const card = document.getElementById("stage-card");
-      if (hostState.phase === "lobby") {
+      const { phase, question: q, host } = live;
+      const card = $("stage-card");
+      if (q) {
+        const revealed = phase === "reveal";
         card.innerHTML = `
-          <div style="font-size:1.35rem;font-weight:700;">Quiz question 1 of ${QUESTIONS.length}</div>
-          <div style="color:var(--text-secondary);margin-top:4px;">${hostState.players.length} players ready</div>
-          <div class="player-chips">
-            ${
-              hostState.players.length
-                ? hostState.players.map((p) => `<span class="player-chip">${p.avatar} ${p.name}</span>`).join("")
-                : `<span style="color:var(--text-muted);font-size:0.95rem;">Waiting for players to join... (Open Player Tab to test live sync)</span>`
-            }
-          </div>
-          <button type="button" class="btn-magenta" onclick="startQuestion(0)">Start &crarr;</button>
-        `;
-      } else if (hostState.phase === "question" || hostState.phase === "reveal") {
-        const q = QUESTIONS[hostState.qIndex];
-        const isReveal = hostState.phase === "reveal";
-        card.innerHTML = `
-          <div style="font-size:0.85rem;font-weight:700;color:var(--accent-magenta);text-transform:uppercase;">
-            Question ${hostState.qIndex + 1} of ${QUESTIONS.length}
-          </div>
-          <h1 style="margin:10px 0 6px;font-size:1.65rem;max-width:680px;">${q.question}</h1>
+          <div style="font-size:0.85rem;font-weight:700;color:var(--accent-magenta);text-transform:uppercase;">${revealed ? "Answer" : "Live question"}</div>
+          <h1 style="margin:10px 0 6px;font-size:1.65rem;max-width:680px;">${esc(q.text)}</h1>
           <div class="presenter-options">
             ${q.options
-              .map((opt, idx) => {
-                const cls = isReveal && idx === q.correctIndex ? "p-opt correct" : "p-opt";
-                const count = hostState.votes[idx];
-                return `<div class="${cls}">
-                  <span>${opt}</span>
-                  ${isReveal ? `<span>${count} &#128100;</span>` : ""}
-                </div>`;
-              })
+              .map((opt, i) => `<div class="p-opt ${revealed && i === q.correctIndex ? "correct" : ""}">
+                <span>${esc(opt)}</span>${revealed ? `<span style="white-space:nowrap;">${q.votes[i]} &#128100;</span>` : ""}
+              </div>`)
               .join("")}
           </div>
+          ${revealed ? `<p style="max-width:640px;color:var(--text-secondary);margin:0 0 18px;">${esc(q.explanation)}</p>` : ""}
           ${
-            isReveal
-              ? `<p style="max-width:640px;color:var(--text-secondary);margin:0 0 18px;">${q.explanation}</p>
-                 <button type="button" class="btn-magenta" onclick="nextStep()">
-                   ${hostState.qIndex < QUESTIONS.length - 1 ? "Next Question →" : "Finish Quiz →"}
-                 </button>`
-              : `<button type="button" class="btn-magenta" onclick="revealNow()">Reveal Answer</button>`
-          }
-        `;
+            host
+              ? `<div class="host-controls">
+                  ${revealed ? "" : `<button type="button" class="btn-magenta" onclick="act('reveal')">Reveal Answer</button>`}
+                  <button type="button" class="btn-outline" onclick="act('close')">Close Question</button>
+                </div>`
+              : ""
+          }`;
+      } else if (phase === "ended") {
+        card.innerHTML = `
+          <h1 style="margin:0 0 14px;">Quiz Complete!</h1>
+          ${live.leaderboard.map((p) => `<div style="margin:4px 0;"><strong>#${p.rank}</strong> ${esc(p.avatar)} ${esc(p.name)} &middot; ${p.score} pts</div>`).join("") || "<p>No players joined.</p>"}`;
       } else {
         card.innerHTML = `
-          <h1 style="margin:0 0 10px;">Quiz Complete!</h1>
-          <p style="color:var(--text-secondary);margin:0 0 22px;">All ${QUESTIONS.length} AI Agent Basics questions finished.</p>
-          <button type="button" class="btn-magenta" onclick="resetPresenter()">Run Again</button>
-        `;
+          <h1 style="margin:0;font-size:1.35rem;">${host ? "Choose a question below to show it" : "Get ready to play!"}</h1>
+          ${
+            host
+              ? `<div class="player-chips">${
+                  host.players.map((p) => `<span class="player-chip">${esc(p.avatar)} ${esc(p.name)}</span>`).join("") ||
+                  `<span style="color:var(--text-secondary);">Waiting for players to join</span>`
+                }</div>`
+              : `<p style="color:var(--text-secondary);">Scan the code to join</p>`
+          }`;
       }
     }
 
-    function startQuestion(idx) {
-      hostState.phase = "question";
-      hostState.qIndex = idx;
-      hostState.votes = [0, 0, 0, 0];
-      if (channel) channel.postMessage({ type: "HOST_START_QUESTION", index: idx });
-      renderStage();
-    }
-
-    function revealNow() {
-      hostState.phase = "reveal";
-      if (channel) channel.postMessage({ type: "HOST_REVEAL" });
-      renderStage();
-    }
-
-    function nextStep() {
-      if (hostState.qIndex < QUESTIONS.length - 1) {
-        startQuestion(hostState.qIndex + 1);
-      } else {
-        hostState.phase = "done";
-        if (channel) channel.postMessage({ type: "HOST_END" });
-        renderStage();
+    function tick() {
+      if (!live || events.readyState !== EventSource.OPEN) return;
+      const parts = [`${live.playerCount} ${live.playerCount === 1 ? "player" : "players"}`];
+      if (live.question) parts.push(`${live.answeredCount} answered`);
+      if (live.phase === "question") {
+        const left = Math.ceil(Math.max(0, deadline - Date.now()) / 1000);
+        parts.push(left ? `${left}s left` : "Time's up");
       }
+      const text = parts.join(" · ");
+      if ($("footer-status").textContent !== text) $("footer-status").textContent = text;
     }
-
-    function resetPresenter() {
-      hostState.phase = "lobby";
-      hostState.qIndex = 0;
-      hostState.votes = [0, 0, 0, 0];
-      renderStage();
-    }
-
-    renderStage();
+    setInterval(tick, 250);
+    connect();
   </script>
 </body>
 </html>
