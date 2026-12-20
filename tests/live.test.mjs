@@ -43,7 +43,7 @@ test("Live: audience sees only the question the instructor selected", async (t) 
     for (const other of QUESTIONS.filter((q) => q !== picked)) assert.ok(!seen.raw.includes(other.question));
   }
   assert.equal((await view("?screen", cookie)).host, undefined, "projector view hides the list even when signed in");
-  assert.equal((await view("", cookie)).host.questions.length, 20);
+  assert.equal((await view("", cookie)).host.questions.length, 28);
 
   await post("host/close", {}, cookie);
   assert.equal((await view(`?token=${token}`)).question, null);
@@ -74,20 +74,25 @@ test("Live: answers are scored once at reveal, and late or stale answers are ref
   const [ada, bob, cy] = [await join("Ada"), await join("Bob"), await join("Cy")];
   const q = QUESTIONS[0];
   await post("host/select", { questionId: q.id }, cookie);
-  const { round } = await view();
+  const firstView = await view();
+  const { round } = firstView;
+  const correctText = q.options[q.correctIndex];
+  const shuffledCorrect = firstView.question.options.indexOf(correctText);
+  assert.ok(shuffledCorrect >= 0, "correct answer text must be present in shuffled options");
   clock.ms += 2000;
-  assert.equal((await post("answer", { token: ada, round, option: q.correctIndex })).status, 200);
+  assert.equal((await post("answer", { token: ada, round, option: shuffledCorrect })).status, 200);
   assert.equal((await post("answer", { token: ada, round, option: 0 })).status, 409);
   assert.equal((await post("answer", { token: bob, round: round - 1, option: 0 })).status, 409);
-  assert.equal((await post("answer", { token: bob, round, option: (q.correctIndex + 1) % 4 })).status, 200);
+  assert.equal((await post("answer", { token: bob, round, option: (shuffledCorrect + 1) % 4 })).status, 200);
   clock.ms += 19000;
-  assert.equal((await post("answer", { token: cy, round, option: q.correctIndex })).status, 409);
+  assert.equal((await post("answer", { token: cy, round, option: shuffledCorrect })).status, 409);
 
   await post("host/reveal", {}, cookie);
   assert.equal((await post("host/reveal", {}, cookie)).status, 409);
   const seen = await view(`?token=${ada}`);
-  assert.equal(seen.question.correctIndex, q.correctIndex);
-  assert.equal(seen.question.votes[q.correctIndex], 1);
+  assert.equal(seen.question.correctIndex, shuffledCorrect);
+  assert.equal(seen.question.options[seen.question.correctIndex], correctText);
+  assert.equal(seen.question.votes[shuffledCorrect], 1);
   assert.equal(seen.me.points, 90);
 
   // Asking again replaces the earlier score instead of adding to it
@@ -99,7 +104,23 @@ test("Live: answers are scored once at reveal, and late or stale answers are ref
   const end = await view(`?token=${bob}`);
   assert.equal(end.leaderboard.length, 3);
   assert.equal(end.me.review.length, 1);
+  assert.equal(end.me.review[0].correct, correctText);
   assert.ok(!end.raw.includes(ada), "player tokens stay private");
+});
+
+test("Live: option order is shuffled per round so the answer position varies", async () => {
+  const { Game } = await import("../lib/game.mjs");
+  const positions = new Set();
+  const game = new Game(QUESTIONS, () => 1_000_000, []);
+  const q = QUESTIONS[0];
+  const correctText = q.options[q.correctIndex];
+  for (let i = 0; i < 40; i++) {
+    game.select(q.id);
+    const v = game.view();
+    assert.equal(v.question.options.length, 4);
+    positions.add(v.question.options.indexOf(correctText));
+  }
+  assert.equal(positions.size, 4, "correct answer should appear across all 4 positions");
 });
 
 test("Live: instructor can select the current course and module", async (t) => {

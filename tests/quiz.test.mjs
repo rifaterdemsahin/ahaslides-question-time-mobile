@@ -17,9 +17,9 @@ function loadQuestionsContext() {
 
 const calculateQuestionPoints = scoreAnswer;
 
-test("Unit: question bank loads 20 valid AI Agent questions across 2 courses", () => {
+test("Unit: question bank loads 28 valid AI Agent questions across 2 courses", () => {
   const win = loadQuestionsContext();
-  assert.equal(win.AGENT_QUIZ_QUESTIONS.length, 20);
+  assert.equal(win.AGENT_QUIZ_QUESTIONS.length, 28);
   assert.equal(win.AGENT_QUIZ_COURSES.length, 2);
   assert.ok(win.AGENT_AVATARS.length >= 8);
   assert.ok(win.SIMULATED_PLAYERS.length >= 5);
@@ -52,7 +52,8 @@ test("Unit: courses and modules group all questions cleanly", () => {
   const byab = win.AGENT_QUIZ_COURSES.find((c) => c.id === "building-your-agents-for-business");
   assert.ok(byab, "Missing Building Your Agents for Business course");
   assert.equal(byab.modules.length, 10);
-  assert.equal(win.AGENT_QUIZ_QUESTIONS.filter((q) => q.courseId === byab.id).length, 10);
+  assert.equal(win.AGENT_QUIZ_QUESTIONS.filter((q) => q.courseId === byab.id).length, 18);
+  assert.equal(win.AGENT_QUIZ_QUESTIONS.filter((q) => q.moduleId === "byab-02-bottlenecks").length, 9);
 });
 
 test("Unit: speed-decay scoring and streak bonus math (0p-100p)", () => {

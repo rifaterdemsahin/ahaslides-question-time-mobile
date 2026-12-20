@@ -329,6 +329,127 @@ window.AGENT_QUIZ_QUESTIONS = [
     correctIndex: 1,
     explanation: "Activity metrics don't equal value—tie agent iterations to concrete business outcomes, cost-to-serve, and ROI.",
     simulatedVotes: [3, 44, 2, 1]
+  },
+  // Additional Module 02 questions generated from Session 02 PDF: Identifying Business Bottlenecks & Weak Links
+  {
+    id: 21,
+    courseId: "building-your-agents-for-business",
+    moduleId: "byab-02-bottlenecks",
+    question: "Which of these is one of the 3 high-value weak links that signal a workflow needs an AI agent?",
+    options: [
+      "Copy-Paste Bridges where humans manually move data between emails, spreadsheets, CRMs, and Slack",
+      "Quarterly team offsite lunches",
+      "Annual office lease renewals",
+      "Designing a company logo once every five years"
+    ],
+    correctIndex: 0,
+    explanation: "The 3 high-value weak links are Copy-Paste Bridges, Approval & Triage Queues, and Repetitive Drafting & Summaries.",
+    simulatedVotes: [43, 3, 2, 2]
+  },
+  {
+    id: 22,
+    courseId: "building-your-agents-for-business",
+    moduleId: "byab-02-bottlenecks",
+    question: "According to the Prioritization Lens, which 4 criteria define the best workflow to automate first?",
+    options: [
+      "Yearly frequency, 1 tool, high risk, and 2-year payback",
+      "Manual-only steps, executive visibility, complex legal exposure, and no metrics",
+      "Daily frequency, 3+ tool handoffs, low-medium risk level, and under 30-day payback",
+      "Occasional use, zero integrations, experimental tech, and unlimited budget"
+    ],
+    correctIndex: 2,
+    explanation: "Prioritize workflows with Daily Frequency, 3+ Tool Handoffs, Low-Med Risk Level, and <30d Payback to capture quick, safe leverage.",
+    simulatedVotes: [2, 3, 42, 3]
+  },
+  {
+    id: 23,
+    courseId: "building-your-agents-for-business",
+    moduleId: "byab-02-bottlenecks",
+    question: "In the translation industry example, how does the human role change as AI agents automate the workflow?",
+    options: [
+      "Humans spend more hours copy-pasting files between portals",
+      "Humans shift from manual first-draft translation to oversight, taste, and post-editing",
+      "Turnaround times increase from seconds to 48 hours",
+      "Quality standards are removed completely"
+    ],
+    correctIndex: 1,
+    explanation: "AI agents absorb copy-paste handoffs, triage queues, and routine drafting, freeing humans to focus on oversight, judgment, and taste.",
+    simulatedVotes: [2, 42, 3, 3]
+  },
+  {
+    id: 24,
+    courseId: "building-your-agents-for-business",
+    moduleId: "byab-02-bottlenecks",
+    question: "What is the primary focus of a 'Delivery Pilot' in enterprise AI adoption?",
+    options: [
+      "Managing office seating charts and hardware inventory",
+      "Writing low-level GPU kernel drivers",
+      "Replacing every department head with a static chatbot",
+      "Steering AI value discovery and completing the delivery cycle across business workflows"
+    ],
+    correctIndex: 3,
+    explanation: "Delivery Pilots focus on understanding and delivering the value of AI—moving from Discover Value to Delivery Complete as AI handles integration.",
+    simulatedVotes: [2, 3, 2, 43]
+  },
+  {
+    id: 25,
+    courseId: "building-your-agents-for-business",
+    moduleId: "byab-02-bottlenecks",
+    question: "How does a Forward Deployed Engineer (FDE) complement a Delivery Pilot?",
+    options: [
+      "By embedding with teams to harden, integrate, and ship reliable production systems from field learnings",
+      "By only creating slide decks without touching real systems",
+      "By avoiding legacy systems and customer feedback",
+      "By pausing every project until a 3-year roadmap is approved"
+    ],
+    correctIndex: 0,
+    explanation: "FDEs turn field learnings into hardened, integrated, live production systems directly embedded with customer workflows.",
+    simulatedVotes: [44, 2, 2, 2]
+  },
+  {
+    id: 26,
+    courseId: "building-your-agents-for-business",
+    moduleId: "byab-02-bottlenecks",
+    question: "In CI / CD / CD, what distinguishes Continuous Deployment from Continuous Delivery?",
+    options: [
+      "Continuous Deployment skips all automated tests",
+      "Continuous Delivery only works on mobile apps",
+      "Continuous Deployment automatically releases every passing change straight to live production",
+      "Continuous Delivery never builds deployable artifacts"
+    ],
+    correctIndex: 2,
+    explanation: "Continuous Delivery keeps every verified build release-ready (with a manual gate); Continuous Deployment automatically pushes passing changes straight to live production.",
+    simulatedVotes: [3, 2, 43, 2]
+  },
+  {
+    id: 27,
+    courseId: "building-your-agents-for-business",
+    moduleId: "byab-02-bottlenecks",
+    question: "What does the core rule 'Don't Automate Noise. Fix the Bottleneck.' mean?",
+    options: [
+      "Automate every minor task even if nobody benefits",
+      "Identify where time, attention, and revenue actually leak before building an AI agent",
+      "Turn off notifications before deploying any software",
+      "Wait until all manual spreadsheets are deleted before mapping workflows"
+    ],
+    correctIndex: 1,
+    explanation: "Start by mapping real workflows to uncover high-leverage weak links rather than automating low-value noise.",
+    simulatedVotes: [2, 44, 2, 2]
+  },
+  {
+    id: 28,
+    courseId: "building-your-agents-for-business",
+    moduleId: "byab-02-bottlenecks",
+    question: "In the I-Shaped → T-Shaped → X-Shaped transformation, what characterizes an X-Shaped professional?",
+    options: [
+      "Deep in only one narrow silo focused solely on repetitive execution",
+      "Generalist knowledge with zero domain depth",
+      "Someone who refuses to collaborate across disciplines",
+      "A creative, multi-disciplinary leader focused on meaningful problems and real outcomes"
+    ],
+    correctIndex: 3,
+    explanation: "As AI automates routine siloed tasks (I-Shaped), talent evolves toward cross-team collaboration (T-Shaped) and creative, multi-disciplinary leadership (X-Shaped).",
+    simulatedVotes: [3, 2, 2, 43]
   }
 ];
 

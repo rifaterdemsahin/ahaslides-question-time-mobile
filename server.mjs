@@ -62,9 +62,10 @@ export function createApp({
   questions = loadQuestions(),
   courses = loadCourses(),
   now = Date.now,
+  rand = Math.random,
   fetchImpl = globalThis.fetch
 } = {}) {
-  const game = new Game(questions, now, courses);
+  const game = new Game(questions, now, courses, rand);
   const deployedAt = deployedAtFromImageRef(imageRef);
   const clients = new Set(); // { res, token, isHost }
   const hits = new Map(); // rate limit buckets
